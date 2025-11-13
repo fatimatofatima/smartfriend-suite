@@ -1,0 +1,459 @@
+
+============================================================
+>>> SmartFriend Suite – Capabilities Audit
+============================================================
+[03:54:23] TS: 20251113_035423
+[03:54:23] Reports:
+[03:54:23]   TXT : /opt/smartfriend-suite/reports/sf_capabilities_20251113_035423.txt
+[03:54:23]   JSON: /opt/smartfriend-suite/reports/sf_capabilities_20251113_035423.json
+
+============================================================
+>>> A) Self-awareness & Environment (الوعي بالذات والبيئة)
+============================================================
+[03:54:23] Root suite dir: /opt/smartfriend-suite
+[03:54:23] Legacy roots الموجودة:
+ - /opt/smartfrind
+ - /opt/smartfrind_unified
+ - /opt/SmartFrind_Miracle
+ - /opt/SmartFriend
+ - /opt/ffactory
+ - /opt/deepseek
+
+[03:54:23] فحص ملفات الوعي والبيئة داخل السوت...
+[03:54:23] FOUND in suite: cognitive_system/consciousness/self_awareness.py
+[03:54:23] FOUND in suite: cognitive_system/environment
+[03:54:23] FOUND in suite: cognitive_system/personality
+[03:54:23] FOUND in suite: health/health.py
+[03:54:23] FOUND in suite: ops/health_gate.py
+
+[03:54:23] بحث عن endpoints مثل /health و /status و /whoami داخل السوت...
+/opt/smartfriend-suite/apps/memory_api.py.backup.20251110_180110:30:@app.get("/health")
+/opt/smartfriend-suite/apps/memory_api.py.backup.20251110_180110:44:@app.get("/status")
+/opt/smartfriend-suite/apps/memory_api.py:16:@app.get("/health")
+/opt/smartfriend-suite/apps/ffactory/vision_api.py:10:@app.get("/health")
+/opt/smartfriend-suite/apps/ffactory/simple_vision.py:7:@app.get("/health")
+/opt/smartfriend-suite/apps/ffactory/simple_api.py:11:@app.get("/health")
+/opt/smartfriend-suite/apps/unified/smartfriend_unified_v8.py:68:@app.get("/health")
+/opt/smartfriend-suite/apps/unified/hybrid_api_enhanced.py:118:@app.get("/health")
+/opt/smartfriend-suite/apps/unified/unified_api.py:10:@app.get("/health")
+/opt/smartfriend-suite/apps/unified/unified_api.py:138:            "health": "/health",
+/opt/smartfriend-suite/apps/unified/hybrid_api.py:51:@app.get("/health")
+/opt/smartfriend-suite/apps/unified/asgi_gateway_ref.py:11:@app.get("/health")
+/opt/smartfriend-suite/apps/smartfriend-api/main.py:53:@app.get("/health")
+/opt/smartfriend-suite/bots/app/asgi_gateway.py:11:@app.get("/health")
+/opt/smartfriend-suite/bots/app/asgi_safe.py:6:@app.get("/health")
+/opt/smartfriend-suite/bots/app/smartfrind_api.py:21:@app.get("/health")
+/opt/smartfriend-suite/bots/app/smartfrind/api.py.bak.20251107_071416:43:@app.get("/health")
+/opt/smartfriend-suite/bots/app/smartfrind/api.py.bak.20251107_071416:49:@app.get("/status")
+/opt/smartfriend-suite/bots/app/smartfrind/super_simple.py:15:@app.get("/health")
+/opt/smartfriend-suite/bots/app/smartfrind/gateway_secure.py.bak.1762410385:83:@app.get("/health")
+/opt/smartfriend-suite/bots/app/smartfrind/runner_service.py:12:@app.get("/health")
+/opt/smartfriend-suite/bots/app/smartfrind/unified_gateway.py:71:@app.get("/health")
+/opt/smartfriend-suite/bots/app/smartfrind/ultra_simple.py:17:@app.get("/health")
+/opt/smartfriend-suite/bots/app/smartfrind/api.py.bak.20251103_095042:9:@app.get("/health")
+/opt/smartfriend-suite/bots/app/smartfrind/ask_api_v2.py:73:@app.get("/")           ;   @app.get("/health")
+/opt/smartfriend-suite/bots/app/smartfrind/arabic_fixed.py:29:@app.get("/health")
+/opt/smartfriend-suite/bots/app/smartfrind/api.py.bak.1762160934:44:@app.get("/health")
+/opt/smartfriend-suite/bots/app/smartfrind/api.py.bak.1762160934:56:    if q in ("/whoami", "/memory", "مين انا", "من أنا", "ذاكرتي"):
+/opt/smartfriend-suite/bots/app/smartfrind/unified_gateway.py.backup.20251107_111921:66:@app.get("/health")
+/opt/smartfriend-suite/bots/app/smartfrind/gateway.py.bak.2025-11-05_043755:35:@app.get("/health")
+/opt/smartfriend-suite/bots/app/smartfrind/api.py.bak.20251104_075319:25:@app.get("/health")
+/opt/smartfriend-suite/bots/app/smartfrind/api.py.bak.20251104_075319:37:    if q.startswith("/whoami"):
+/opt/smartfriend-suite/bots/app/smartfrind/gateway_local.py:16:    if req.url.path in ("/ping","/health","/metrics"): return
+/opt/smartfriend-suite/bots/app/smartfrind/gateway_local.py:62:@app.get("/health")
+/opt/smartfriend-suite/bots/app/smartfrind/gateway_secure.py.bak.1762486438:13:    if req.url.path in ("/ping", "/health", "/metrics"):
+/opt/smartfriend-suite/bots/app/smartfrind/gateway_secure.py.bak.1762486438:27:    if req.url.path in ("/ping","/health","/metrics"):
+/opt/smartfriend-suite/bots/app/smartfrind/gateway_secure.py.bak.1762486438:118:@app.get("/health")
+/opt/smartfriend-suite/bots/app/smartfrind/api.py.bak:32:@app.get("/health")
+/opt/smartfriend-suite/bots/app/smartfrind/api.py.bak:46:    if q in ("/whoami","/memory","مين انا","من أنا","ذاكرتي"):
+/opt/smartfriend-suite/bots/app/smartfrind/gateway_secure.py:13:    if req.url.path in ("/ping", "/health", "/metrics"):
+/opt/smartfriend-suite/bots/app/smartfrind/gateway_secure.py:64:@app.get("/health")
+/opt/smartfriend-suite/bots/app/smartfrind/simple_gateway.py:21:@app.get("/health")
+/opt/smartfriend-suite/bots/app/smartfrind/gateway.py.bak.2025-11-05_044138:58:@app.get("/health")
+/opt/smartfriend-suite/bots/app/smartfrind/smartfrind_app.py:42:@app.get("/status")
+/opt/smartfriend-suite/bots/app/smartfrind/gateway_enhanced.py:32:@app.get("/health")
+/opt/smartfriend-suite/bots/app/smartfrind/api.py.bak.20251103_112439:62:@app.get("/health")
+/opt/smartfriend-suite/bots/app/smartfrind/api.py.bak.20251103_112439:85:    elif question in ["/whoami", "/memory", "مين انا", "من أنا", "ذاكرتي"]:
+/opt/smartfriend-suite/bots/app/smartfrind/api_v31.py:84:@app.get("/health")
+/opt/smartfriend-suite/bots/app/smartfrind/api_v31.py:98:    return {"name":"SmartFrind","version":"3.1","endpoints":["/health","/memory","/user/{user_id}/memories","/ask","/llm/stats"]}
+/opt/smartfriend-suite/bots/app/smartfrind/runner_service.py.bak.20251104_075319:10:@app.get("/health")
+/opt/smartfriend-suite/bots/app/smartfrind/api.py.bak.20251103_114351:39:@app.get("/health")
+/opt/smartfriend-suite/bots/app/smartfrind/api.py.bak.20251103_114351:53:    if q in ["/whoami","/memory","مين انا","من أنا","ذاكرتي"]:
+/opt/smartfriend-suite/bots/app/smartfrind/asgi.py:11:    @app.get("/health")
+
+[03:54:24] بحث عن self-awareness في النسخ المشتتة (self_awareness.py, identity, consciousness)...
+[03:54:24] Legacy scan in: /opt/smartfrind
+/opt/smartfrind/identity_system.py
+[03:54:24] Legacy scan in: /opt/smartfrind_unified
+[03:54:24] Legacy scan in: /opt/SmartFrind_Miracle
+[03:54:24] Legacy scan in: /opt/SmartFriend
+[03:54:24] Legacy scan in: /opt/ffactory
+[03:54:24] Legacy scan in: /opt/deepseek
+[03:54:24] ملخص A) suite_self_hits=5, legacy_self_hits=1
+
+============================================================
+>>> B) Persistent Memory (الذاكرة الدائمة)
+============================================================
+[03:54:24] فحص قواعد البيانات (sqlite *.db) داخل السوت...
+/opt/smartfriend-suite/bots/smartfrind.db
+/opt/smartfriend-suite/bots/backups/upgrade_20251107_104243/identity.db
+/opt/smartfriend-suite/bots/backups/upgrade_20251107_104243/ingest_state.db
+/opt/smartfriend-suite/bots/backups/upgrade_20251107_104243/memory.db
+/opt/smartfriend-suite/bots/backups/upgrade_20251107_104243/smartfrind.db
+/opt/smartfriend-suite/bots/backups/upgrade_20251107_104243/smart_memory.db
+/opt/smartfriend-suite/bots/backups/backup_20251107_051105.db
+/opt/smartfriend-suite/bots/backups/upgrade_20251107_104335/identity.db
+/opt/smartfriend-suite/bots/backups/upgrade_20251107_104335/ingest_state.db
+/opt/smartfriend-suite/bots/backups/upgrade_20251107_104335/memory.db
+/opt/smartfriend-suite/bots/backups/upgrade_20251107_104335/smartfrind.db
+/opt/smartfriend-suite/bots/backups/upgrade_20251107_104335/smart_memory.db
+/opt/smartfriend-suite/bots/backups/20251107_103128/identity.db
+/opt/smartfriend-suite/bots/backups/20251107_103128/smart_memory.db
+/opt/smartfriend-suite/bots/backups/backup_before_cleanup.db
+/opt/smartfriend-suite/bots/data/memory.db
+/opt/smartfriend-suite/bots/data/app.db
+/opt/smartfriend-suite/bots/data/smartfrind.db
+/opt/smartfriend-suite/smartfriend_unified.db
+/opt/smartfriend-suite/cognitive_system/memory/smartfriend_memory.db
+/opt/smartfriend-suite/_staging/أرشيف 4/data_home.db
+/opt/smartfriend-suite/_staging/أرشيف 4/smartfrind.db
+/opt/smartfriend-suite/_staging/أرشيف 4/smartfriend_factory.db
+/opt/smartfriend-suite/_staging/أرشيف 4/Copy of smart_friend_v2.db
+/opt/smartfriend-suite/_staging/أرشيف 4/smart_friend_v2.db
+/opt/smartfriend-suite/outputs/collected/أرشيف 4/data_home.db
+/opt/smartfriend-suite/outputs/collected/أرشيف 4/smartfrind.db
+/opt/smartfriend-suite/outputs/collected/أرشيف 4/smartfriend_factory.db
+/opt/smartfriend-suite/outputs/collected/أرشيف 4/Copy of smart_friend_v2.db
+/opt/smartfriend-suite/outputs/collected/أرشيف 4/smart_friend_v2.db
+/opt/smartfriend-suite/backups/20251110_172833/data/smartfriend_unified.db
+/opt/smartfriend-suite/backups/20251110_172833/data/neural_memory.db
+/opt/smartfriend-suite/backups/backup_fixed_20251109_012047.db
+/opt/smartfriend-suite/backups/backup_20251109_003142.db
+/opt/smartfriend-suite/backups/backup_20251109_011547.db
+/opt/smartfriend-suite/data/memory.db
+/opt/smartfriend-suite/data/smartfriend_unified.db
+/opt/smartfriend-suite/data/neural_memory.db
+
+[03:54:24] فحص قواعد البيانات في المجلدات المشتتة...
+[03:54:24] Legacy DB scan in: /opt/smartfrind
+/opt/smartfrind/smartfrind.db
+/opt/smartfrind/backups/upgrade_20251107_104243/identity.db
+/opt/smartfrind/backups/upgrade_20251107_104243/ingest_state.db
+/opt/smartfrind/backups/upgrade_20251107_104243/memory.db
+/opt/smartfrind/backups/upgrade_20251107_104243/smart_memory.db
+/opt/smartfrind/backups/backup_20251107_051105.db
+/opt/smartfrind/backups/upgrade_20251107_104335/identity.db
+/opt/smartfrind/backups/upgrade_20251107_104335/ingest_state.db
+/opt/smartfrind/backups/upgrade_20251107_104335/memory.db
+/opt/smartfrind/backups/upgrade_20251107_104335/smart_memory.db
+/opt/smartfrind/backups/20251107_103128/identity.db
+/opt/smartfrind/backups/20251107_103128/smart_memory.db
+/opt/smartfrind/backups/backup_before_cleanup.db
+/opt/smartfrind/data/memory.db
+/opt/smartfrind/data/app.db
+/opt/smartfrind/data/smartfrind.db
+[03:54:24] Legacy DB scan in: /opt/smartfrind_unified
+[03:54:24] Legacy DB scan in: /opt/SmartFrind_Miracle
+[03:54:24] Legacy DB scan in: /opt/SmartFriend
+[03:54:24] Legacy DB scan in: /opt/ffactory
+[03:54:24] Legacy DB scan in: /opt/deepseek
+/opt/deepseek/smartfriend_os.db
+
+[03:54:24] sqlite3 متوفر – عرض عينة من الجداول لبعض قواعد البيانات في السوت...
+
+[03:54:24] DB: /opt/smartfriend-suite/bots/smartfrind.db
+  table: api_requests           etl_runs               recent_interactions  
+  table: authorization_log      executive_decisions    sessions             
+  table: behavior_patterns      faiss_map              staging_clean        
+  table: classification_cache   interactions           staging_raw          
+  table: conscious_fts          kb_fts                 system_logs          
+  table: conscious_fts_config   kb_fts_config          system_metrics       
+  table: conscious_fts_data     kb_fts_data            usage_stats          
+  table: conscious_fts_docsize  kb_fts_docsize         user_analytics       
+  table: conscious_fts_idx      kb_fts_idx             user_long_term_memory
+  table: conscious_memory       knowledge_base         users                
+  table: conversation_contexts  performance_metrics    vector_status        
+  table: data_sources           query_cache          
+
+[03:54:24] DB: /opt/smartfriend-suite/bots/backups/upgrade_20251107_104243/identity.db
+  table: goals             identity_profile  memories          relationships   
+
+[03:54:24] DB: /opt/smartfriend-suite/bots/backups/upgrade_20251107_104243/ingest_state.db
+  table: fetched   ingested
+
+[03:54:24] البحث عن memory_manager في السوت والنسخ المشتتة...
+/opt/smartfriend-suite/packages/memory/memory_manager.py
+[03:54:24] ملخص B) suite_memory_dbs=38, legacy_memory_dbs=17
+
+============================================================
+>>> C) Quality Filters (مبدأ الكيف قبل الكم)
+============================================================
+[03:54:24] فحص ملفات quality_filter / learn_promote / self_monitor داخل السوت...
+/opt/smartfriend-suite/cognitive_system/brain/learn_promote.py
+/opt/smartfriend-suite/cognitive_system/brain/quality_filter.py
+/opt/smartfriend-suite/cognitive_system/brain/self_monitor.py
+
+[03:54:24] فحص quality / score / promote داخل ingest و bots في السوت...
+[03:54:24] بحث في: /opt/smartfriend-suite/packages/ingest
+/opt/smartfriend-suite/packages/ingest/__init__.py:6:from .content_promoter import ContentPromoter
+/opt/smartfriend-suite/packages/ingest/spider_merge.py:23:  promoted_at TEXT NOT NULL,
+/opt/smartfriend-suite/packages/ingest/content_promoter.py:23:                promoted_at TEXT NOT NULL,
+/opt/smartfriend-suite/packages/ingest/content_promoter.py:42:        promoted_count = 0
+/opt/smartfriend-suite/packages/ingest/content_promoter.py:51:                    (url, promoted_at, title, content_hash, text)
+/opt/smartfriend-suite/packages/ingest/content_promoter.py:55:                promoted_count += 1
+/opt/smartfriend-suite/packages/ingest/content_promoter.py:61:        return promoted_count
+/opt/smartfriend-suite/packages/ingest/content_promoter.py:73:                promoted_at TEXT NOT NULL,
+/opt/smartfriend-suite/packages/ingest/content_promoter.py:75:                quality_score REAL DEFAULT 1.0
+/opt/smartfriend-suite/packages/ingest/content_promoter.py:95:        promoted_count = 0
+/opt/smartfriend-suite/packages/ingest/content_promoter.py:99:                quality_score = self._calculate_quality(text)
+/opt/smartfriend-suite/packages/ingest/content_promoter.py:101:                if quality_score >= 0.3:  # حد أدنى للجودة
+/opt/smartfriend-suite/packages/ingest/content_promoter.py:105:                        (url, title, content, promoted_at, content_hash, quality_score)
+/opt/smartfriend-suite/packages/ingest/content_promoter.py:107:                    ''', (url, title, text, datetime.now().isoformat(), content_hash, quality_score))
+/opt/smartfriend-suite/packages/ingest/content_promoter.py:115:                    promoted_count += 1
+/opt/smartfriend-suite/packages/ingest/content_promoter.py:121:        return promoted_count
+/opt/smartfriend-suite/packages/ingest/content_promoter.py:129:        score = 0.0
+/opt/smartfriend-suite/packages/ingest/content_promoter.py:134:            score += 0.3
+/opt/smartfriend-suite/packages/ingest/content_promoter.py:136:            score += 0.2
+/opt/smartfriend-suite/packages/ingest/content_promoter.py:138:            score += 0.1
+/opt/smartfriend-suite/packages/ingest/content_promoter.py:144:        score += diversity * 0.3
+/opt/smartfriend-suite/packages/ingest/content_promoter.py:149:            score += 0.2
+/opt/smartfriend-suite/packages/ingest/content_promoter.py:155:                score += 0.1
+/opt/smartfriend-suite/packages/ingest/content_promoter.py:158:        return min(score, 1.0)
+/opt/smartfriend-suite/packages/ingest/content_promoter.py:163:        print("استخدام: content_promoter.py <db_path>")
+/opt/smartfriend-suite/packages/ingest/content_promoter.py:166:    promoter = ContentPromoter(sys.argv[1])
+/opt/smartfriend-suite/packages/ingest/content_promoter.py:168:    silver_count = promoter.bronze_to_silver()
+/opt/smartfriend-suite/packages/ingest/content_promoter.py:169:    gold_count = promoter.silver_to_gold()
+[03:54:24] بحث في: /opt/smartfriend-suite/bots
+/opt/smartfriend-suite/bots/learn_from_curriculum.py:114:MLOps,ML Test Score (site),https://research.google/pubs/the-ml-test-score-a-rubric-for-ml-production-readiness-and-technical-debt-reduction/
+/opt/smartfriend-suite/bots/learn_from_premium_sources.py:157:            'filename': 'ml_test_score.html',
+/opt/smartfriend-suite/bots/learn_from_premium_sources.py:427:   - BLEU score (للترجمة)
+/opt/smartfriend-suite/bots/venv/lib64/python3.10/site-packages/fsspec/asyn.py:304:    copied from the un-underscored method in AbstractFileSystem, if not given.
+/opt/smartfriend-suite/bots/venv/lib64/python3.10/site-packages/passlib/tests/utils.py:1107:                        "name must be alphanum + underscore: %r" % (name,))
+/opt/smartfriend-suite/bots/venv/lib64/python3.10/site-packages/passlib/tests/test_registry.py:182:            warnings.filterwarnings("ignore", "handler names should be lower-case, and use underscores instead of hyphens:.*", UserWarning)
+/opt/smartfriend-suite/bots/venv/lib64/python3.10/site-packages/passlib/crypto/digest.py:263:        Case is ignored, underscores are converted to hyphens,
+/opt/smartfriend-suite/bots/venv/lib64/python3.10/site-packages/passlib/crypto/digest.py:379:        Case is ignored, and underscores are converted to hyphens.
+/opt/smartfriend-suite/bots/venv/lib64/python3.10/site-packages/passlib/_data/wordsets/eff_long.txt:4314:outscore
+/opt/smartfriend-suite/bots/venv/lib64/python3.10/site-packages/passlib/_data/wordsets/eff_long.txt:4891:promoter
+/opt/smartfriend-suite/bots/venv/lib64/python3.10/site-packages/passlib/_data/wordsets/eff_long.txt:5688:scorebook
+/opt/smartfriend-suite/bots/venv/lib64/python3.10/site-packages/passlib/_data/wordsets/eff_long.txt:5689:scorecard
+/opt/smartfriend-suite/bots/venv/lib64/python3.10/site-packages/passlib/_data/wordsets/eff_long.txt:5690:scored
+/opt/smartfriend-suite/bots/venv/lib64/python3.10/site-packages/passlib/_data/wordsets/eff_long.txt:5691:scoreless
+/opt/smartfriend-suite/bots/venv/lib64/python3.10/site-packages/passlib/_data/wordsets/eff_long.txt:5692:scorer
+/opt/smartfriend-suite/bots/venv/lib64/python3.10/site-packages/passlib/_data/wordsets/bip39.txt:1378:promote
+/opt/smartfriend-suite/bots/venv/lib64/python3.10/site-packages/passlib/_data/wordsets/eff_short.txt:929:score
+/opt/smartfriend-suite/bots/venv/lib64/python3.10/site-packages/passlib/registry.py:185:        * if name contains double underscores
+/opt/smartfriend-suite/bots/venv/lib64/python3.10/site-packages/passlib/registry.py:194:                         " begin with a-z, and contain only underscore, a-z, "
+/opt/smartfriend-suite/bots/venv/lib64/python3.10/site-packages/passlib/registry.py:197:        raise ValueError("name may not contain double-underscores: %r" %
+/opt/smartfriend-suite/bots/venv/lib64/python3.10/site-packages/passlib/registry.py:330:        warn("handler names should be lower-case, and use underscores instead "
+/opt/smartfriend-suite/bots/venv/lib64/python3.10/site-packages/pandas/tests/series/indexing/test_setitem.py:270:    def test_setitem_mask_align_and_promote(self):
+/opt/smartfriend-suite/bots/venv/lib64/python3.10/site-packages/pandas/tests/series/indexing/test_setitem.py:285:    def test_setitem_mask_promote_strs(self):
+/opt/smartfriend-suite/bots/venv/lib64/python3.10/site-packages/pandas/tests/series/indexing/test_setitem.py:297:    def test_setitem_mask_promote(self):
+/opt/smartfriend-suite/bots/venv/lib64/python3.10/site-packages/pandas/tests/frame/test_stack_unstack.py:1461:            "score": [9.5, 8],
+/opt/smartfriend-suite/bots/venv/lib64/python3.10/site-packages/pandas/tests/frame/test_stack_unstack.py:1476:                ("score", "female", False, 0),
+/opt/smartfriend-suite/bots/venv/lib64/python3.10/site-packages/pandas/tests/frame/test_stack_unstack.py:1477:                ("score", "female", True, 0),
+/opt/smartfriend-suite/bots/venv/lib64/python3.10/site-packages/pandas/tests/frame/test_stack_unstack.py:1478:                ("score", "male", False, 0),
+/opt/smartfriend-suite/bots/venv/lib64/python3.10/site-packages/pandas/tests/frame/test_stack_unstack.py:1479:                ("score", "male", True, 0),
+/opt/smartfriend-suite/bots/venv/lib64/python3.10/site-packages/pandas/tests/frame/test_constructors.py:141:    def test_columns_with_leading_underscore_work_with_to_dict(self):
+/opt/smartfriend-suite/bots/venv/lib64/python3.10/site-packages/pandas/tests/frame/test_constructors.py:142:        col_underscore = "_b"
+/opt/smartfriend-suite/bots/venv/lib64/python3.10/site-packages/pandas/tests/frame/test_constructors.py:143:        df = DataFrame({"a": [1, 2], col_underscore: [3, 4]})
+/opt/smartfriend-suite/bots/venv/lib64/python3.10/site-packages/pandas/tests/frame/test_constructors.py:146:        ref_d = [{"a": 1, col_underscore: 3}, {"a": 2, col_underscore: 4}]
+/opt/smartfriend-suite/bots/venv/lib64/python3.10/site-packages/pandas/tests/frame/test_constructors.py:150:    def test_columns_with_leading_number_and_underscore_work_with_to_dict(self):
+/opt/smartfriend-suite/bots/venv/lib64/python3.10/site-packages/pandas/tests/frame/test_constructors.py:449:        data_scores = [
+/opt/smartfriend-suite/bots/venv/lib64/python3.10/site-packages/pandas/tests/frame/test_constructors.py:456:        dtype = [("uid", "u8"), ("score", "u8")]
+/opt/smartfriend-suite/bots/venv/lib64/python3.10/site-packages/pandas/tests/frame/test_constructors.py:457:        data = np.zeros((len(data_scores),), dtype=dtype)
+/opt/smartfriend-suite/bots/venv/lib64/python3.10/site-packages/pandas/tests/frame/test_constructors.py:458:        data[:] = data_scores
+/opt/smartfriend-suite/bots/venv/lib64/python3.10/site-packages/pandas/tests/frame/test_constructors.py:1075:        # masked int promoted to float
+/opt/smartfriend-suite/bots/venv/lib64/python3.10/site-packages/pandas/tests/frame/test_constructors.py:1118:        # masked bool promoted to object
+/opt/smartfriend-suite/bots/venv/lib64/python3.10/site-packages/pandas/tests/frame/test_query_eval.py:1237:    def test_already_underscore_variable(self, df):
+/opt/smartfriend-suite/bots/venv/lib64/python3.10/site-packages/pandas/tests/frame/test_query_eval.py:1242:    def test_same_name_but_underscores(self, df):
+/opt/smartfriend-suite/bots/venv/lib64/python3.10/site-packages/pandas/tests/frame/test_query_eval.py:1247:    def test_mixed_underscores_and_spaces(self, df):
+/opt/smartfriend-suite/bots/venv/lib64/python3.10/site-packages/pandas/tests/groupby/test_apply.py:1035:        columns=["observation", "color", "mood", "intensity", "score"],
+/opt/smartfriend-suite/bots/venv/lib64/python3.10/site-packages/pandas/tests/groupby/test_apply.py:1043:        index=["observation", "color", "mood", "intensity", "score"],
+/opt/smartfriend-suite/bots/venv/lib64/python3.10/site-packages/pandas/tests/groupby/transform/test_transform.py:820:        # numeric apply fastpath promotes dtype so have
+/opt/smartfriend-suite/bots/venv/lib64/python3.10/site-packages/pandas/tests/window/test_rolling_quantile.py:18:def scoreatpercentile(a, per):
+/opt/smartfriend-suite/bots/venv/lib64/python3.10/site-packages/pandas/tests/window/test_rolling_quantile.py:38:    compare_func = partial(scoreatpercentile, per=q)
+/opt/smartfriend-suite/bots/venv/lib64/python3.10/site-packages/pandas/tests/window/test_rolling_quantile.py:47:    compare_func = partial(scoreatpercentile, per=q)
+/opt/smartfriend-suite/bots/venv/lib64/python3.10/site-packages/pandas/tests/window/test_rolling_quantile.py:60:    compare_func = partial(scoreatpercentile, per=q)
+/opt/smartfriend-suite/bots/venv/lib64/python3.10/site-packages/pandas/tests/window/test_rolling_quantile.py:73:    compare_func = partial(scoreatpercentile, per=q)
+/opt/smartfriend-suite/bots/venv/lib64/python3.10/site-packages/pandas/tests/window/test_rolling_quantile.py:90:    compare_func = partial(scoreatpercentile, per=q)
+/opt/smartfriend-suite/bots/venv/lib64/python3.10/site-packages/pandas/tests/dtypes/cast/test_promote.py:2:These test the method maybe_promote from core/dtypes/cast.py
+/opt/smartfriend-suite/bots/venv/lib64/python3.10/site-packages/pandas/tests/dtypes/cast/test_promote.py:13:from pandas.core.dtypes.cast import maybe_promote
+/opt/smartfriend-suite/bots/venv/lib64/python3.10/site-packages/pandas/tests/dtypes/cast/test_promote.py:21:def _check_promote(dtype, fill_value, expected_dtype, exp_val_for_scalar=None):
+/opt/smartfriend-suite/bots/venv/lib64/python3.10/site-packages/pandas/tests/dtypes/cast/test_promote.py:28:        The value to pass on as the first argument to maybe_promote.
+/opt/smartfriend-suite/bots/venv/lib64/python3.10/site-packages/pandas/tests/dtypes/cast/test_promote.py:30:        The value to pass on as the second argument to maybe_promote as
+/opt/smartfriend-suite/bots/venv/lib64/python3.10/site-packages/pandas/tests/dtypes/cast/test_promote.py:33:        The expected dtype returned by maybe_promote (by design this is the
+/opt/smartfriend-suite/bots/venv/lib64/python3.10/site-packages/pandas/tests/dtypes/cast/test_promote.py:38:        maybe_promote.
+/opt/smartfriend-suite/bots/venv/lib64/python3.10/site-packages/pandas/tests/dtypes/cast/test_promote.py:43:    # returned from maybe_promote is fill_value, potentially upcast to the
+
+[03:54:25] فحص سكربتات الجودة/الترقية في النسخ المشتتة (smart_memory_upgrade, token_keeper, ...)...
+[03:54:25] Legacy quality scan in: /opt/smartfrind
+[03:54:25] Legacy quality scan in: /opt/smartfrind_unified
+[03:54:25] Legacy quality scan in: /opt/SmartFrind_Miracle
+[03:54:25] Legacy quality scan in: /opt/SmartFriend
+[03:54:25] Legacy quality scan in: /opt/ffactory
+[03:54:25] Legacy quality scan in: /opt/deepseek
+[03:54:25] ملخص C) suite_quality_filters=3, legacy_quality_filters=0
+
+============================================================
+>>> D) Experience Tracking (قياس الخبرة)
+============================================================
+[03:54:25] فحص self_monitor وأي modules مرتبطة بالمتابعة الذاتية...
+/opt/smartfriend-suite/cognitive_system/brain/self_monitor.py
+
+[03:54:25] فحص مجلدات اللوج والتقارير داخل السوت (logs, bots/logs, factory/reports)...
+[03:54:25] Logs dir: /opt/smartfriend-suite/logs
+  recent: /opt/smartfriend-suite/logs/audit_run.log
+  recent: /opt/smartfriend-suite/logs/tree_manifest.json
+  recent: /opt/smartfriend-suite/logs/audit_report.txt
+[03:54:25] Logs dir: /opt/smartfriend-suite/bots/logs
+  recent: /opt/smartfriend-suite/bots/logs/healthcheck_20251103_054619.json
+  recent: /opt/smartfriend-suite/bots/logs/healthcheck_20251109.json
+  recent: /opt/smartfriend-suite/bots/logs/api.out.log
+  recent: /opt/smartfriend-suite/bots/logs/bot.out.log.1
+  recent: /opt/smartfriend-suite/bots/logs/smartfrind.bot.log
+  recent: /opt/smartfriend-suite/bots/logs/smartfrind.bot.log.1
+  recent: /opt/smartfriend-suite/bots/logs/smartfrind.log
+  recent: /opt/smartfriend-suite/bots/logs/healthcheck_20251108.json
+  recent: /opt/smartfriend-suite/bots/logs/bot.log
+  recent: /opt/smartfriend-suite/bots/logs/healthcheck_20251110.json
+  recent: /opt/smartfriend-suite/bots/logs/smartfrind-api.log
+  recent: /opt/smartfriend-suite/bots/logs/bot.err.log
+  recent: /opt/smartfriend-suite/bots/logs/healthcheck_20251111.json
+  recent: /opt/smartfriend-suite/bots/logs/bot.log.1
+  recent: /opt/smartfriend-suite/bots/logs/healthcheck_20251103_080757.json
+  recent: /opt/smartfriend-suite/bots/logs/bot.out.log
+  recent: /opt/smartfriend-suite/bots/logs/smartfrind-bot.log
+  recent: /opt/smartfriend-suite/bots/logs/api.err.log.1
+  recent: /opt/smartfriend-suite/bots/logs/bot.err.log.1
+  recent: /opt/smartfriend-suite/bots/logs/healthcheck_20251107.json
+[03:54:25] Logs dir: /opt/smartfriend-suite/factory/reports
+  recent: /opt/smartfriend-suite/factory/reports/neo4j_ffactory_2025-10-31_051001.log
+  recent: /opt/smartfriend-suite/factory/reports/ffactory_report_2025-10-31_044830.txt
+  recent: /opt/smartfriend-suite/factory/reports/neo4j_backup_2025-10-31_051128.tar.gz
+  recent: /opt/smartfriend-suite/factory/reports/neo4j_ffactory_2025-10-31_051128.log
+  recent: /opt/smartfriend-suite/factory/reports/neo4j_backup_2025-10-31_051407.tar.gz
+[03:54:25] ملخص D) experience_recent_logs(last 7 days)=31
+
+============================================================
+>>> E) Data Warehouse (مخزن بيانات موحد)
+============================================================
+[03:54:25] حصر كل قواعد البيانات *.db تحت السوت (حتى عمق 6)...
+/opt/smartfriend-suite/bots/smartfrind.db
+/opt/smartfriend-suite/bots/backups/upgrade_20251107_104243/identity.db
+/opt/smartfriend-suite/bots/backups/upgrade_20251107_104243/ingest_state.db
+/opt/smartfriend-suite/bots/backups/upgrade_20251107_104243/memory.db
+/opt/smartfriend-suite/bots/backups/upgrade_20251107_104243/smartfrind.db
+/opt/smartfriend-suite/bots/backups/upgrade_20251107_104243/smart_memory.db
+/opt/smartfriend-suite/bots/backups/backup_20251107_051105.db
+/opt/smartfriend-suite/bots/backups/upgrade_20251107_104335/identity.db
+/opt/smartfriend-suite/bots/backups/upgrade_20251107_104335/ingest_state.db
+/opt/smartfriend-suite/bots/backups/upgrade_20251107_104335/memory.db
+/opt/smartfriend-suite/bots/backups/upgrade_20251107_104335/smartfrind.db
+/opt/smartfriend-suite/bots/backups/upgrade_20251107_104335/smart_memory.db
+/opt/smartfriend-suite/bots/backups/20251107_103128/identity.db
+/opt/smartfriend-suite/bots/backups/20251107_103128/smart_memory.db
+/opt/smartfriend-suite/bots/backups/backup_before_cleanup.db
+/opt/smartfriend-suite/bots/data/memory.db
+/opt/smartfriend-suite/bots/data/app.db
+/opt/smartfriend-suite/bots/data/smartfrind.db
+/opt/smartfriend-suite/smartfriend_unified.db
+/opt/smartfriend-suite/cognitive_system/memory/smartfriend_memory.db
+/opt/smartfriend-suite/_staging/أرشيف 4/data_home.db
+/opt/smartfriend-suite/_staging/أرشيف 4/smartfrind.db
+/opt/smartfriend-suite/_staging/أرشيف 4/smartfriend_factory.db
+/opt/smartfriend-suite/_staging/أرشيف 4/Copy of smart_friend_v2.db
+/opt/smartfriend-suite/_staging/أرشيف 4/smart_friend_v2.db
+/opt/smartfriend-suite/outputs/collected/أرشيف 4/data_home.db
+/opt/smartfriend-suite/outputs/collected/أرشيف 4/smartfrind.db
+/opt/smartfriend-suite/outputs/collected/أرشيف 4/smartfriend_factory.db
+/opt/smartfriend-suite/outputs/collected/أرشيف 4/Copy of smart_friend_v2.db
+/opt/smartfriend-suite/outputs/collected/أرشيف 4/smart_friend_v2.db
+/opt/smartfriend-suite/backups/20251110_172833/data/smartfriend_unified.db
+/opt/smartfriend-suite/backups/20251110_172833/data/neural_memory.db
+/opt/smartfriend-suite/backups/backup_fixed_20251109_012047.db
+/opt/smartfriend-suite/backups/backup_20251109_003142.db
+/opt/smartfriend-suite/backups/backup_20251109_011547.db
+/opt/smartfriend-suite/data/memory.db
+/opt/smartfriend-suite/data/smartfriend_unified.db
+/opt/smartfriend-suite/data/neural_memory.db
+
+[03:54:25] البحث عن قواعد بيانات بوظيفة موحدة (unified / warehouse / central)...
+/opt/smartfriend-suite/smartfriend_unified.db
+/opt/smartfriend-suite/backups/20251110_172833/data/smartfriend_unified.db
+/opt/smartfriend-suite/data/smartfriend_unified.db
+
+[03:54:25] البحث في الكود عن smartfriend_unified.db أو warehouse...
+/opt/smartfriend-suite/scripts/backup.sh:6:DB_PATH="$ROOT/data/smartfriend_unified.db"
+/opt/smartfriend-suite/packages/brain/neural_enhancement.py:9:        self.existing_data_path = "/opt/smartfriend-suite/data/smartfriend_unified.db"
+/opt/smartfriend-suite/packages/ingest/spider_merge.py:5:MASTER=f"{ROOT}/data/smartfriend_unified.db"
+/opt/smartfriend-suite/packages/utils/monitor.py:245:    monitor = SystemMonitor("/opt/smartfriend-suite/data/smartfriend_unified.db")
+/opt/smartfriend-suite/packages/memory/memory_manager.py:178:    mm = MemoryManager("/opt/smartfriend-suite/data/smartfriend_unified.db")
+/opt/smartfriend-suite/packages/search/hybrid_search.py:6:DB_PATH = "/opt/smartfriend-suite/data/smartfriend_unified.db"
+/opt/smartfriend-suite/ops/spider_config_complete.yaml:3:db_path: /opt/smartfriend-suite/data/smartfriend_unified.db
+/opt/smartfriend-suite/ops/unified_config.yaml:8:  path: "/opt/smartfriend-suite/data/smartfriend_unified.db"
+/opt/smartfriend-suite/ops/spider_config_optimized.yaml:3:db_path: /opt/smartfriend-suite/data/smartfriend_unified.db
+/opt/smartfriend-suite/ops/config.yaml:8:  path: "/opt/smartfriend-suite/data/smartfriend_unified.db"
+/opt/smartfriend-suite/venv/lib64/python3.10/site-packages/polars/io/database/functions.py:375:        * "snowflake://user:pass@account/database/schema?warehouse=warehouse&role=role"
+/opt/smartfriend-suite/venv/lib64/python3.10/site-packages/polars/io/database/functions.py:476:    ...     "snowflake://user:pass@company-org/testdb/public?warehouse=test&role=myrole",
+/opt/smartfriend-suite/venv/lib64/python3.10/site-packages/setuptools/tests/integration/test_pip_install_sdist.py:172:    # https://warehouse.pypa.io/api-reference/json.html
+/opt/smartfriend-suite/venv/lib/python3.10/site-packages/polars/io/database/functions.py:375:        * "snowflake://user:pass@account/database/schema?warehouse=warehouse&role=role"
+/opt/smartfriend-suite/venv/lib/python3.10/site-packages/polars/io/database/functions.py:476:    ...     "snowflake://user:pass@company-org/testdb/public?warehouse=test&role=myrole",
+/opt/smartfriend-suite/venv/lib/python3.10/site-packages/setuptools/tests/integration/test_pip_install_sdist.py:172:    # https://warehouse.pypa.io/api-reference/json.html
+/opt/smartfriend-suite/bots/venv/lib64/python3.10/site-packages/chardet-5.2.0.dist-info/METADATA:44:   :target: https://warehouse.python.org/project/chardet/
+/opt/smartfriend-suite/bots/venv/lib64/python3.10/site-packages/setuptools/tests/integration/test_pip_install_sdist.py:172:    # https://warehouse.pypa.io/api-reference/json.html
+/opt/smartfriend-suite/bots/venv/lib/python3.10/site-packages/chardet-5.2.0.dist-info/METADATA:44:   :target: https://warehouse.python.org/project/chardet/
+/opt/smartfriend-suite/bots/venv/lib/python3.10/site-packages/setuptools/tests/integration/test_pip_install_sdist.py:172:    # https://warehouse.pypa.io/api-reference/json.html
+/opt/smartfriend-suite/bots/premium_knowledge/google_mlops.html:3134:      ><span class="devsite-nav-text" tooltip>Analytics lakehouse</span></a></li><li class="devsite-nav-item"><a href="/architecture/blueprints/confidential-data-warehouse-blueprint"
+/opt/smartfriend-suite/bots/premium_knowledge/google_mlops.html:3137:        data-label="Book nav link, pathname: /architecture/blueprints/confidential-data-warehouse-blueprint"
+/opt/smartfriend-suite/bots/premium_knowledge/google_mlops.html:3140:        track-metadata-eventdetail="/architecture/blueprints/confidential-data-warehouse-blueprint"
+/opt/smartfriend-suite/bots/premium_knowledge/google_mlops.html:3141:      ><span class="devsite-nav-text" tooltip>Import data into a secured BigQuery data warehouse</span></a></li><li class="devsite-nav-item
+/opt/smartfriend-suite/bots/premium_knowledge/google_mlops.html:3180:      ><span class="devsite-nav-text" tooltip>Enterprise data management and analytics platform</span></a></li><li class="devsite-nav-item"><a href="/architecture/big-data-analytics/data-warehouse"
+/opt/smartfriend-suite/bots/premium_knowledge/google_mlops.html:3183:        data-label="Book nav link, pathname: /architecture/big-data-analytics/data-warehouse"
+/opt/smartfriend-suite/bots/premium_knowledge/google_mlops.html:3186:        track-metadata-eventdetail="/architecture/big-data-analytics/data-warehouse"
+/opt/smartfriend-suite/bots/premium_knowledge/google_mlops.html:3187:      ><span class="devsite-nav-text" tooltip>Data warehouse with BigQuery</span></a></li><li class="devsite-nav-item
+/opt/smartfriend-suite/comprehensive_project_scan.sh:150:    "/opt/smartfriend-suite/data/smartfriend_unified.db"
+/opt/smartfriend-suite/cognitive_system/environment/system_environment.json:28:    "database:/opt/smartfriend-suite/data/smartfriend_unified.db",
+/opt/smartfriend-suite/_staging/أرشيف 4/smartfriend_unified_v8.py:21:DB = os.getenv("SF_DB", "smartfriend_unified.db")
+/opt/smartfriend-suite/logs/tree_manifest.json:4818:      "path": "/opt/ffactory/data/warehouse/pg_hba.conf",
+/opt/smartfriend-suite/logs/tree_manifest.json:4824:      "path": "/opt/ffactory/data/warehouse/pg_ident.conf",
+/opt/smartfriend-suite/logs/tree_manifest.json:4830:      "path": "/opt/ffactory/data/warehouse/postgresql.conf",
+/opt/smartfriend-suite/logs/tree_manifest.json:4836:      "path": "/opt/ffactory/data/warehouse/postgresql.auto.conf",
+/opt/smartfriend-suite/factory/stack/docker-compose.ultimate.yml.bak.20251030_050159:15:      - /opt/ffactory/data/warehouse:/var/lib/postgresql/data
+/opt/smartfriend-suite/factory/stack/docker-compose.ultimate.yml.bak.20251030_050159:121:      - DB_URL=postgresql://warehouse:ChangeMe_Strong_1@db:5432/analytics
+/opt/smartfriend-suite/factory/stack/docker-compose.ultimate.yml.bak.20251030_050159:131:      - DB_URL=postgresql://warehouse:ChangeMe_Strong_1@db:5432/analytics
+/opt/smartfriend-suite/factory/stack/docker-compose.ultimate.yml.bak.1761803501:14:      - /opt/ffactory/data/warehouse:/var/lib/postgresql/data
+/opt/smartfriend-suite/factory/apps/bot-admin/bot.py:9:PGUSER=os.getenv("PGUSER","warehouse"); PGPASS=os.getenv("PGPASSWORD","")
+/opt/smartfriend-suite/factory/apps/bot-nextwin/bot.py:8:PGUSER=os.getenv("PGUSER","warehouse"); PGPASS=os.getenv("PGPASSWORD",""); PGDB=os.getenv("PGDB","analytics")
+/opt/smartfriend-suite/outputs/collected/أرشيف 4/smartfriend_unified_v8.py:21:DB = os.getenv("SF_DB", "smartfriend_unified.db")
+/opt/smartfriend-suite/.venv/lib64/python3.10/site-packages/setuptools/monkey.py:73:    needs_warehouse = (
+/opt/smartfriend-suite/.venv/lib64/python3.10/site-packages/setuptools/monkey.py:81:    if needs_warehouse:
+/opt/smartfriend-suite/.venv/lib64/python3.10/site-packages/setuptools/monkey.py:82:        warehouse = 'https://upload.pypi.org/legacy/'
+/opt/smartfriend-suite/.venv/lib64/python3.10/site-packages/setuptools/monkey.py:83:        distutils.config.PyPIRCCommand.DEFAULT_REPOSITORY = warehouse
+/opt/smartfriend-suite/.venv/lib/python3.10/site-packages/setuptools/monkey.py:73:    needs_warehouse = (
+/opt/smartfriend-suite/.venv/lib/python3.10/site-packages/setuptools/monkey.py:81:    if needs_warehouse:
+/opt/smartfriend-suite/.venv/lib/python3.10/site-packages/setuptools/monkey.py:82:        warehouse = 'https://upload.pypi.org/legacy/'
+/opt/smartfriend-suite/.venv/lib/python3.10/site-packages/setuptools/monkey.py:83:        distutils.config.PyPIRCCommand.DEFAULT_REPOSITORY = warehouse
+/opt/smartfriend-suite/.identity:4:MEMORY_DB=/opt/smartfriend-suite/data/smartfriend_unified.db
+/opt/smartfriend-suite/apps/unified/smartfriend_unified_v8.py:10:DB_PATH = os.path.join(BASE_DIR, "data/smartfriend_unified.db")
+/opt/smartfriend-suite/apps/unified/web_dashboard.py:44:    conn = sqlite3.connect("/opt/smartfriend-suite/data/smartfriend_unified.db")
+/opt/smartfriend-suite/apps/unified/unified_api.py.backup.1762780557:21:DB = os.getenv("SF_DB", "smartfriend_unified.db")
+/opt/smartfriend-suite/apps/unified/hybrid_api_enhanced.py:94:        conn = sqlite3.connect("/opt/smartfriend-suite/data/smartfriend_unified.db")
+/opt/smartfriend-suite/apps/unified/unified_api.py.backup.1762781664:21:DB = os.getenv("SF_DB", "smartfriend_unified.db")
+/opt/smartfriend-suite/apps/smartfriend-api/main.py:8:DB = "/opt/smartfriend-suite/data/smartfriend_unified.db"
+/opt/smartfriend-suite/backups/20251110_172833/apps/unified/smartfriend_unified_v8.py:21:DB = os.getenv("SF_DB", "smartfriend_unified.db")
+/opt/smartfriend-suite/backups/20251110_172833/apps/unified/web_dashboard.py:44:    conn = sqlite3.connect("/opt/smartfriend-suite/data/smartfriend_unified.db")
+/opt/smartfriend-suite/backups/20251110_172833/apps/unified/unified_api.py.backup.1762780557:21:DB = os.getenv("SF_DB", "smartfriend_unified.db")
+[03:56:38] ملخص E) dw_total_dbs=38, dw_unified_like=3
+
+============================================================
+>>> Summary (أرقام سريعة)
+============================================================
+[03:56:38] self_awareness: suite_hits=5, legacy_hits=1
+[03:56:38] memory: suite_dbs=38, legacy_dbs=17
+[03:56:38] quality_filters: suite=3, legacy=0
+[03:56:38] experience_recent_logs (7d)=31
+[03:56:38] data_warehouse: total_dbs_in_suite=38, unified_like=3
+
+[03:56:38] تم إنشاء التقارير:
+[03:56:38]  - TXT : /opt/smartfriend-suite/reports/sf_capabilities_20251113_035423.txt
+[03:56:38]  - JSON: /opt/smartfriend-suite/reports/sf_capabilities_20251113_035423.json

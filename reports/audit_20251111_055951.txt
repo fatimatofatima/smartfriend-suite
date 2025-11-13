@@ -1,0 +1,166 @@
+SmartFriend Detailed Report
+===========================
+Generated: 2025-11-11T05:59:51+03:00
+Host: vmi2733174
+
+1) SYSTEM INFORMATION
+   Uptime: up 2 days, 21 hours, 34 minutes
+   OS: Ubuntu 22.04.5 LTS
+   Kernel: 5.15.0-161-generic
+   CPU cores: 6
+   Memory total: 11Gi
+   Disk free (/): 163G
+
+2) SERVICES
+   - sf-unified   status=active     pid=yes
+516587
+516587 mem=0 KB since=Tue 2025-11-11 05:14:42 +03
+   - sf-memory    status=active     pid=yes
+520470
+520470 mem=0 KB since=Tue 2025-11-11 05:16:19 +03
+   - sf-factory   status=active     pid=yes
+540248
+540248 mem=0 KB since=Tue 2025-11-11 05:51:19 +03
+   - sf-bot       status=active     pid=yes
+516638
+516638 mem=0 KB since=Tue 2025-11-11 05:14:46 +03
+
+3) PORTS
+LISTEN 0      2048       127.0.0.1:8214       0.0.0.0:*    users:(("python3",pid=520470,fd=13))     
+LISTEN 0      2048       127.0.0.1:8170       0.0.0.0:*    users:(("python",pid=540248,fd=6))       
+LISTEN 0      2048         0.0.0.0:8220       0.0.0.0:*    users:(("python3",pid=516587,fd=13))     
+
+4) HEALTH ENDPOINTS
+   :8170 -> {"status":"ok","factory":"advanced","analyzers":["behavioral","forensic"],"version":"2.0"}
+   :8214 -> {"status":"healthy","type":"advanced_memory","database":"sqlite","version":"2.1"}
+   :8220 -> {"status":"ok","version":"3.0","timestamp":"2025-11-11T05:59:51.498484","memory":{"status":"healthy","type":"advanced_memory","database":"sqlite","version":"2.1"},"factory":{"status":"ok","factory":"advanced","analyzers":["behavioral","forensic"],"version":"2.0"}}
+
+5) DATABASES
+   - memory.db: size=28K tables: conversations memories
+   - neural_memory.db: size=44K tables: knowledge_connections learning_insights neural_memory neural_patterns neural_skills skills_registry
+   - smartfriend_unified.db: size=209M tables: authorization_log bronze_pages classification_cache conversations data_sources etl_runs faiss_map ingest_runs interactions kb_fts kb_fts_config kb_fts_content kb_fts_data kb_fts_docsize kb_fts_idx knowledge_base memories memory_links memory_vectors query_cache search_index search_index_config search_index_content search_index_data search_index_docsize search_index_idx silver_docs sqlite_sequence staging_clean staging_raw vector_status
+
+6) IMPORTANT FILES
+   - /opt/smartfriend-suite/apps/unified/unified_api.py : 755 root:root | 8.0K
+   - /opt/smartfriend-suite/apps/memory_api.py : 755 root:root | 4.0K
+   - /opt/smartfriend-suite/factory/gateway.py : 755 root:root | 4.0K
+   - /opt/smartfriend-suite/bots/main_bot.py : 755 root:root | 4.0K
+   - /etc/smartfriend/secrets.env : 600 root:root | 4.0K
+
+7) SYSTEMD FAILED UNITS
+   None
+
+8) JOURNAL SIZE
+   /var/log/journal: 167M
+
+9) RECENT CRITICAL LOGS (last 50)
+Nov 11 05:41:54 vmi2733174 systemd[1]: Failed to start FFactory Doctor run.
+Nov 11 05:42:55 vmi2733174 systemd[535862]: ff-doctor.service: Failed to execute /opt/ffactory/scripts/ff_doctor_enhanced.sh: Exec format error
+Nov 11 05:42:55 vmi2733174 systemd[535862]: ff-doctor.service: Failed at step EXEC spawning /opt/ffactory/scripts/ff_doctor_enhanced.sh: Exec format error
+Nov 11 05:42:55 vmi2733174 systemd[1]: Failed to start FFactory Doctor run.
+Nov 11 05:43:24 vmi2733174 systemd[1]: Failed to start Factory Gateway (8170).
+Nov 11 05:43:29 vmi2733174 systemd[1]: Failed to start Factory Gateway (8170).
+Nov 11 05:43:57 vmi2733174 systemd[536463]: ff-doctor.service: Failed to execute /opt/ffactory/scripts/ff_doctor_enhanced.sh: Exec format error
+Nov 11 05:43:57 vmi2733174 systemd[536463]: ff-doctor.service: Failed at step EXEC spawning /opt/ffactory/scripts/ff_doctor_enhanced.sh: Exec format error
+Nov 11 05:43:57 vmi2733174 systemd[1]: Failed to start FFactory Doctor run.
+Nov 11 05:44:57 vmi2733174 systemd[536889]: ff-doctor.service: Failed to execute /opt/ffactory/scripts/ff_doctor_enhanced.sh: Exec format error
+Nov 11 05:44:57 vmi2733174 systemd[536889]: ff-doctor.service: Failed at step EXEC spawning /opt/ffactory/scripts/ff_doctor_enhanced.sh: Exec format error
+Nov 11 05:44:57 vmi2733174 systemd[1]: Failed to start FFactory Doctor run.
+Nov 11 05:45:22 vmi2733174 sshd[537107]: error: kex_exchange_identification: Connection closed by remote host
+Nov 11 05:45:57 vmi2733174 systemd[537384]: ff-doctor.service: Failed to execute /opt/ffactory/scripts/ff_doctor_enhanced.sh: Exec format error
+Nov 11 05:45:57 vmi2733174 systemd[537384]: ff-doctor.service: Failed at step EXEC spawning /opt/ffactory/scripts/ff_doctor_enhanced.sh: Exec format error
+Nov 11 05:45:57 vmi2733174 systemd[1]: Failed to start FFactory Doctor run.
+Nov 11 05:46:58 vmi2733174 systemd[537817]: ff-doctor.service: Failed to execute /opt/ffactory/scripts/ff_doctor_enhanced.sh: Exec format error
+Nov 11 05:46:58 vmi2733174 systemd[537817]: ff-doctor.service: Failed at step EXEC spawning /opt/ffactory/scripts/ff_doctor_enhanced.sh: Exec format error
+Nov 11 05:46:58 vmi2733174 systemd[1]: Failed to start FFactory Doctor run.
+Nov 11 05:47:21 vmi2733174 sshd[537982]: error: kex_exchange_identification: Connection closed by remote host
+Nov 11 05:47:58 vmi2733174 systemd[538255]: ff-doctor.service: Failed to execute /opt/ffactory/scripts/ff_doctor_enhanced.sh: Exec format error
+Nov 11 05:47:58 vmi2733174 systemd[538255]: ff-doctor.service: Failed at step EXEC spawning /opt/ffactory/scripts/ff_doctor_enhanced.sh: Exec format error
+Nov 11 05:47:58 vmi2733174 systemd[1]: Failed to start FFactory Doctor run.
+Nov 11 05:48:35 vmi2733174 systemd[538695]: ff-doctor.service: Failed to execute /opt/ffactory/scripts/ff_doctor_enhanced.sh: Exec format error
+Nov 11 05:48:35 vmi2733174 systemd[538695]: ff-doctor.service: Failed at step EXEC spawning /opt/ffactory/scripts/ff_doctor_enhanced.sh: Exec format error
+Nov 11 05:48:35 vmi2733174 systemd[1]: Failed to start FFactory Doctor run.
+Nov 11 05:49:36 vmi2733174 systemd[539141]: ff-doctor.service: Failed to execute /opt/ffactory/scripts/ff_doctor_enhanced.sh: Exec format error
+Nov 11 05:49:36 vmi2733174 systemd[539141]: ff-doctor.service: Failed at step EXEC spawning /opt/ffactory/scripts/ff_doctor_enhanced.sh: Exec format error
+Nov 11 05:49:36 vmi2733174 systemd[1]: Failed to start FFactory Doctor run.
+Nov 11 05:49:55 vmi2733174 systemd[1]: Failed to start FFactory Self-Aware Monitor.
+Nov 11 05:50:36 vmi2733174 systemd[539824]: ff-doctor.service: Failed to execute /opt/ffactory/scripts/ff_doctor_enhanced.sh: Exec format error
+Nov 11 05:50:36 vmi2733174 systemd[539824]: ff-doctor.service: Failed at step EXEC spawning /opt/ffactory/scripts/ff_doctor_enhanced.sh: Exec format error
+Nov 11 05:50:36 vmi2733174 systemd[1]: Failed to start FFactory Doctor run.
+Nov 11 05:51:13 vmi2733174 systemd[1]: Failed to start Factory Gateway (8170).
+Nov 11 05:51:37 vmi2733174 systemd[540377]: ff-doctor.service: Failed to execute /opt/ffactory/scripts/ff_doctor_enhanced.sh: Exec format error
+Nov 11 05:51:37 vmi2733174 systemd[540377]: ff-doctor.service: Failed at step EXEC spawning /opt/ffactory/scripts/ff_doctor_enhanced.sh: Exec format error
+Nov 11 05:51:37 vmi2733174 systemd[1]: Failed to start FFactory Doctor run.
+Nov 11 05:52:38 vmi2733174 systemd[540797]: ff-doctor.service: Failed to execute /opt/ffactory/scripts/ff_doctor_enhanced.sh: Exec format error
+Nov 11 05:52:38 vmi2733174 systemd[540797]: ff-doctor.service: Failed at step EXEC spawning /opt/ffactory/scripts/ff_doctor_enhanced.sh: Exec format error
+Nov 11 05:52:38 vmi2733174 systemd[1]: Failed to start FFactory Doctor run.
+Nov 11 05:53:39 vmi2733174 systemd[541221]: ff-doctor.service: Failed to execute /opt/ffactory/scripts/ff_doctor_enhanced.sh: Exec format error
+Nov 11 05:53:39 vmi2733174 systemd[541221]: ff-doctor.service: Failed at step EXEC spawning /opt/ffactory/scripts/ff_doctor_enhanced.sh: Exec format error
+Nov 11 05:53:39 vmi2733174 systemd[1]: Failed to start FFactory Doctor run.
+Nov 11 05:54:39 vmi2733174 systemd[541662]: ff-doctor.service: Failed to execute /opt/ffactory/scripts/ff_doctor_enhanced.sh: Exec format error
+Nov 11 05:54:39 vmi2733174 systemd[541662]: ff-doctor.service: Failed at step EXEC spawning /opt/ffactory/scripts/ff_doctor_enhanced.sh: Exec format error
+Nov 11 05:54:39 vmi2733174 systemd[1]: Failed to start FFactory Doctor run.
+Nov 11 05:55:40 vmi2733174 systemd[542186]: ff-doctor.service: Failed to execute /opt/ffactory/scripts/ff_doctor_enhanced.sh: Exec format error
+Nov 11 05:55:40 vmi2733174 systemd[542186]: ff-doctor.service: Failed at step EXEC spawning /opt/ffactory/scripts/ff_doctor_enhanced.sh: Exec format error
+Nov 11 05:55:40 vmi2733174 systemd[1]: Failed to start FFactory Doctor run.
+Nov 11 05:55:51 vmi2733174 sshd[542278]: error: kex_exchange_identification: Connection closed by remote host
+
+10) FFactory snapshot
+   Path: /opt/ffactory
+   Size: 12G
+   Top dirs:
+/opt/ffactory
+/opt/ffactory/.git
+/opt/ffactory/.git/branches
+/opt/ffactory/.git/hooks
+/opt/ffactory/.git/info
+/opt/ffactory/.git/objects
+/opt/ffactory/.git/refs
+/opt/ffactory/apps
+/opt/ffactory/apps/advanced-forensics
+/opt/ffactory/apps/advanced-steganalysis
+/opt/ffactory/apps/ai-reporting
+/opt/ffactory/apps/alert-manager
+/opt/ffactory/apps/anomaly-detector
+/opt/ffactory/apps/anti-anti-forensics
+/opt/ffactory/apps/api-gateway
+/opt/ffactory/apps/asr-engine
+/opt/ffactory/apps/audit-logger
+/opt/ffactory/apps/backup-manager
+/opt/ffactory/apps/behavior-analytics
+/opt/ffactory/apps/behavioral-analytics
+/opt/ffactory/apps/behavioral-patterns
+/opt/ffactory/apps/blockchain-analyzer
+/opt/ffactory/apps/bot-admin
+/opt/ffactory/apps/bot-nextwin
+/opt/ffactory/apps/case-manager
+/opt/ffactory/apps/chain-custody-verifier
+/opt/ffactory/apps/chain-of-custody-manager
+/opt/ffactory/apps/cloud-forensics
+/opt/ffactory/apps/collaborative-analysis
+/opt/ffactory/apps/compliance-checker
+/opt/ffactory/apps/correlation
+/opt/ffactory/apps/correlation-engine
+/opt/ffactory/apps/criminal-profiler
+/opt/ffactory/apps/data-export-service
+/opt/ffactory/apps/deception-detector
+/opt/ffactory/apps/deepfake-detector
+/opt/ffactory/apps/digital-archiver
+/opt/ffactory/apps/embed-search
+/opt/ffactory/apps/error-aggregator
+/opt/ffactory/apps/evidence-tracker
+/opt/ffactory/apps/evidence-uploader
+/opt/ffactory/apps/external-integration
+/opt/ffactory/apps/face-engine
+/opt/ffactory/apps/feedback-api
+/opt/ffactory/apps/frontend-dashboard
+/opt/ffactory/apps/geospatial-tracker
+/opt/ffactory/apps/graph-writer
+/opt/ffactory/apps/hashset-service
+/opt/ffactory/apps/ingest-gateway
+/opt/ffactory/apps/ingest-service
+   Key scripts:
+/opt/ffactory/scripts/ff_doctor_enhanced.sh | 755 root:root | 4.0K
+/opt/ffactory/scripts/self_aware_monitor.sh | 711 root:root | 4.0K
+/opt/ffactory/ff_doctor.sh | 600 root:root | 16K
+/opt/ffactory/ffactory_titan_full.sh | 700 root:root | 36K

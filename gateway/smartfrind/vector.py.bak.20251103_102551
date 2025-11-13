@@ -1,0 +1,44 @@
+import re, json
+from typing import List, Dict, Any
+from .core import connect
+
+def hybrid_search(query: str, top_final: int = 8) -> List[Dict[str,Any]]:
+    """بحث هجين مبسط"""
+    con = connect()
+    out = []
+    
+    # بحث في المعرفة
+    try:
+        rows = con.execute("""
+            SELECT kb.id, kb.title, kb.raw_data, kb.category, kb.tags, kb.source_link
+            FROM knowledge_base kb
+            WHERE kb.raw_data LIKE ? OR kb.title LIKE ? OR kb.tags LIKE ?
+            ORDER BY kb.id DESC
+            LIMIT ?
+        """, (f"%{query}%", f"%{query}%", f"%{query}%", top_final)).fetchall()
+        
+        out += [{
+            "source":"kb", "id":r["id"], "title":r["title"] or "KB",
+            "text": r["raw_data"], "category": r["category"], "tags": r["tags"],
+            "link": r["source_link"], "score": 0.5
+        } for r in rows]
+    except Exception as e:
+        print(f"Search error: {e}")
+        pass
+    
+    con.close()
+    return out[:top_final]
+
+def synth_answer(query: str, ctx: List[Dict[str,Any]]) -> Dict[str,Any]:
+    """إجابة تركيبية مبسطة"""
+    if not ctx:
+        return {"answer": "عذراً، لا أملك معلومات كافية للإجابة على هذا السؤال حالياً."}
+    
+    # جواب مبسط يعتمد على السياقات
+    snippets = []
+    for i, it in enumerate(ctx[:3], 1):
+        txt = (it.get("text") or "")[:200]
+        snippets.append(f"{i}. {txt}")
+    
+    answer = f"بناءً على بحثي:\n\n" + "\n".join(snippets)
+    return {"answer": answer, "evidence": snippets}

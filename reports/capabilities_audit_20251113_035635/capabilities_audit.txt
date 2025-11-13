@@ -1,0 +1,33 @@
+=== SmartFriend Suite - Capabilities Audit Report ===
+التاريخ: Thu Nov 13 03:56:35 +03 2025
+المسار: /opt/smartfriend-suite/reports/capabilities_audit_20251113_035635
+
+🧠 1. الوعي بالذات والبيئة (Self/Environment Awareness)
+===================================================
+🔍 فحص: smartfriend-suite
+   ✅ موجود: 4 ملف
+      📄 cognitive_system/consciousness/self_awareness.py
+      📄 cognitive_system/consciousness/__pycache__/self_awareness.cpython-310.pyc
+      📄 cognitive_system/personality
+      📄 cognitive_system/environment
+
+🔍 فحص: smartfrind
+   ❌ غير موجود
+
+🔍 فحص: smartfrind_unified
+   ❌ غير موجود
+
+🔍 فحص: SmartFrind_Miracle
+   ❌ غير موجود
+
+🔍 فحص: SmartFriend
+   ❌ غير موجود
+
+🔍 فحص: ffactory
+   ❌ غير موجود
+
+🔍 فحص: deepseek
+   ❌ غير موجود
+
+💾 2. الذاكرة الدائمة (Persistent Memory)
+========================================

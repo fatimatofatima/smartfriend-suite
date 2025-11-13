@@ -1,0 +1,260 @@
+import os, sqlite3, time, hashlib
+from typing import List, Optional, Dict, Any
+from datetime import datetime, timedelta
+
+DB_PATH = os.getenv("MEMORY_DB", "/opt/smartfrind/data/memory.sqlite")
+os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
+
+class AdvancedMemorySystem:
+    def __init__(self):
+        self.init_database()
+        self.access_stats = {}
+    
+    def get_connection(self):
+        return sqlite3.connect(DB_PATH)
+    
+    def init_database(self):
+        """تهيئة متقدمة لقاعدة البيانات"""
+        with self.get_connection() as conn:
+            # الجدول الرئيسي للذكريات
+            conn.execute('''
+                CREATE TABLE IF NOT EXISTS user_memories (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id TEXT NOT NULL,
+                    memory_type TEXT NOT NULL,
+                    content TEXT NOT NULL,
+                    timestamp INTEGER NOT NULL,
+                    importance INTEGER DEFAULT 1,
+                    access_count INTEGER DEFAULT 0,
+                    last_accessed INTEGER DEFAULT 0,
+                    tags TEXT,
+                    embedding_hash TEXT
+                )
+            ''')
+            
+            # جدول الإحصائيات
+            conn.execute('''
+                CREATE TABLE IF NOT EXISTS memory_stats (
+                    user_id TEXT PRIMARY KEY,
+                    total_memories INTEGER DEFAULT 0,
+                    last_activity INTEGER DEFAULT 0,
+                    memory_usage REAL DEFAULT 0
+                )
+            ''')
+            
+            # الفهارس المحسنة
+            conn.execute('CREATE INDEX IF NOT EXISTS idx_user_memories_composite ON user_memories(user_id, memory_type, timestamp)')
+            conn.execute('CREATE INDEX IF NOT EXISTS idx_memory_importance ON user_memories(importance DESC, last_accessed DESC)')
+            conn.execute('CREATE INDEX IF NOT EXISTS idx_memory_access ON user_memories(access_count DESC)')
+            
+            conn.commit()
+    
+    def add_memory(self, user_id: str, memory_type: str, content: str, 
+                   importance: int = 1, tags: str = "") -> bool:
+        """إضافة ذاكرة مع تحسينات الأداء"""
+        try:
+            embedding_hash = hashlib.md5(content.encode()).hexdigest()[:16]
+            current_time = int(time.time())
+            
+            with self.get_connection() as conn:
+                conn.execute('''
+                    INSERT INTO user_memories 
+                    (user_id, memory_type, content, timestamp, importance, tags, embedding_hash)
+                    VALUES (?, ?, ?, ?, ?, ?, ?)
+                ''', (user_id, memory_type, content, current_time, importance, tags, embedding_hash))
+                
+                # تحديث الإحصائيات
+                conn.execute('''
+                    INSERT OR REPLACE INTO memory_stats 
+                    (user_id, total_memories, last_activity)
+                    VALUES (?, 
+                        COALESCE((SELECT total_memories FROM memory_stats WHERE user_id = ?), 0) + 1,
+                        ?)
+                ''', (user_id, user_id, current_time))
+                
+                conn.commit()
+            
+            self._update_access_stats(user_id)
+            return True
+            
+        except Exception as e:
+            print(f"❌ خطأ في إضافة الذاكرة: {e}")
+            return False
+    
+    def get_user_memories(self, user_id: str, memory_type: Optional[str] = None, 
+                         limit: int = 20, min_importance: int = 0) -> List[Dict[str, Any]]:
+        """استرجاع ذكريات مع فلترة متقدمة"""
+        try:
+            with self.get_connection() as conn:
+                query = '''
+                    SELECT content, memory_type, importance, timestamp, access_count, tags
+                    FROM user_memories 
+                    WHERE user_id = ? AND importance >= ?
+                '''
+                params = [user_id, min_importance]
+                
+                if memory_type:
+                    query += ' AND memory_type = ?'
+                    params.append(memory_type)
+                
+                query += ' ORDER BY importance DESC, timestamp DESC LIMIT ?'
+                params.append(limit)
+                
+                cursor = conn.execute(query, params)
+                
+                # تحديث عدد الوصولات
+                conn.execute('''
+                    UPDATE user_memories 
+                    SET access_count = access_count + 1, last_accessed = ?
+                    WHERE user_id = ? AND importance >= ?
+                ''', (int(time.time()), user_id, min_importance))
+                
+                conn.commit()
+                
+                return [{
+                    "content": row[0],
+                    "type": row[1],
+                    "importance": row[2],
+                    "timestamp": row[3],
+                    "access_count": row[4],
+                    "tags": row[5] or ""
+                } for row in cursor.fetchall()]
+                
+        except Exception as e:
+            print(f"❌ خطأ في استرجاع الذكريات: {e}")
+            return []
+    
+    def get_user_context(self, user_id: str, query: str = "", limit: int = 10) -> str:
+        """بناء سياق ذكي مع مراعاة الصلة"""
+        memories = self.get_user_memories(user_id, limit=limit)
+        
+        if not memories:
+            return "لا توجد معلومات سابقة."
+        
+        context_parts = []
+        
+        # فصل الذكريات حسب النوع
+        personal_memories = [m for m in memories if m["type"] == "note"]
+        chat_memories = [m for m in memories if m["type"] == "chat"]
+        
+        if personal_memories:
+            context_parts.append("📝 معلومات شخصية:")
+            for memory in personal_memories[:5]:  # آخر 5 معلومات شخصية
+                context_parts.append(f"- {memory['content']}")
+        
+        if chat_memories:
+            context_parts.append("💬 محادثة سابقة:")
+            for memory in chat_memories[-3:]:  # آخر 3 رسائل محادثة
+                context_parts.append(f"{memory['content']}")
+        
+        # إذا كان هناك استعلام، نركز على الذكريات المرتبطة
+        if query:
+            relevant_memories = [
+                m for m in memories 
+                if any(word in m["content"].lower() for word in query.lower().split()[:3])
+            ]
+            if relevant_memories:
+                context_parts.append("🔍 معلومات مرتبطة:")
+                for memory in relevant_memories[:3]:
+                    context_parts.append(f"- {memory['content']}")
+        
+        return "\n".join(context_parts)
+    
+    def get_user_stats(self, user_id: str) -> Dict[str, Any]:
+        """إحصائيات استخدام المستخدم"""
+        try:
+            with self.get_connection() as conn:
+                cursor = conn.execute('''
+                    SELECT total_memories, last_activity 
+                    FROM memory_stats 
+                    WHERE user_id = ?
+                ''', (user_id,))
+                
+                result = cursor.fetchone()
+                if result:
+                    return {
+                        "total_memories": result[0],
+                        "last_activity": datetime.fromtimestamp(result[1]).strftime("%Y-%m-%d %H:%M:%S"),
+                        "active_days": self._calculate_active_days(user_id)
+                    }
+                return {"total_memories": 0, "last_activity": "Never", "active_days": 0}
+                
+        except Exception as e:
+            print(f"❌ خطأ في الحصول على الإحصائيات: {e}")
+            return {}
+    
+    def search_memories(self, user_id: str, query: str, limit: int = 10) -> List[Dict[str, Any]]:
+        """بحث متقدم في الذكريات"""
+        try:
+            with self.get_connection() as conn:
+                search_term = f"%{query}%"
+                cursor = conn.execute('''
+                    SELECT content, memory_type, importance, timestamp 
+                    FROM user_memories 
+                    WHERE user_id = ? AND (content LIKE ? OR tags LIKE ?)
+                    ORDER BY importance DESC, timestamp DESC 
+                    LIMIT ?
+                ''', (user_id, search_term, search_term, limit))
+                
+                return [{
+                    "content": row[0],
+                    "type": row[1],
+                    "importance": row[2],
+                    "timestamp": row[3]
+                } for row in cursor.fetchall()]
+                
+        except Exception as e:
+            print(f"❌ خطأ في البحث: {e}")
+            return []
+    
+    def cleanup_old_memories(self, user_id: str, days_old: int = 30):
+        """تنظيف الذكريات القديمة"""
+        try:
+            cutoff_time = int(time.time()) - (days_old * 24 * 60 * 60)
+            
+            with self.get_connection() as conn:
+                conn.execute('''
+                    DELETE FROM user_memories 
+                    WHERE user_id = ? AND timestamp < ? AND importance < 3
+                ''', (user_id, cutoff_time))
+                
+                conn.commit()
+                
+            return True
+            
+        except Exception as e:
+            print(f"❌ خطأ في التنظيف: {e}")
+            return False
+    
+    def _update_access_stats(self, user_id: str):
+        """تحديث إحصائيات الوصول"""
+        self.access_stats[user_id] = self.access_stats.get(user_id, 0) + 1
+    
+    def _calculate_active_days(self, user_id: str) -> int:
+        """حساب عدد الأيام النشطة"""
+        try:
+            with self.get_connection() as conn:
+                cursor = conn.execute('''
+                    SELECT COUNT(DISTINCT date(timestamp, 'unixepoch')) 
+                    FROM user_memories 
+                    WHERE user_id = ?
+                ''', (user_id,))
+                
+                return cursor.fetchone()[0] or 0
+                
+        except Exception:
+            return 0
+
+# النسخة العالمية للنظام
+memory_system = AdvancedMemorySystem()
+
+# دوال التوافق مع الإصدارات السابقة
+def add_memory(user_id: str, memory_type: str, content: str, importance: int = 1):
+    return memory_system.add_memory(user_id, memory_type, content, importance)
+
+def get_user_memories(user_id: str, memory_type: Optional[str] = None, limit: int = 20):
+    memories = memory_system.get_user_memories(user_id, memory_type, limit)
+    return [m["content"] for m in memories]
+
+def get_user_context(user_id: str):
+    return memory_system.get_user_context(user_id)

@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+APP=smartfrind
+case "${1:-}" in
+  status)  systemctl status $APP-api $APP-bot --no-pager || true ;;
+  start)   systemctl start  $APP-api $APP-bot ;;
+  stop)    systemctl stop   $APP-api $APP-bot ;;
+  restart) systemctl restart $APP-api $APP-bot ;;
+  backup)  /opt/$APP/bin/$APP-backup.sh ;;
+  health)  curl -s http://127.0.0.1:8210/health || true ;;
+  *) echo "usage: ${0##*/} {status|start|stop|restart|backup|health}";;
+esac

@@ -1,0 +1,68 @@
+import time
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel
+from .memory import (add_memory, get_user_memories, get_user_context,
+                     search_memories, get_user_stats, cleanup_old_memories)
+from .llm import LLM
+from .rag import build_context
+from .skill_router import router
+
+app=FastAPI(title="SmartFrind API", version="3.1")
+
+class AskIn(BaseModel):
+    user_id:str
+    question:str
+class MemAddIn(BaseModel):
+    user_id:str
+    content:str
+    memory_type:str="note"
+    importance:int=1
+class ToolRunIn(BaseModel):
+    user_id:str
+    tool:str
+    args:dict={}
+
+@app.get("/health")
+def health():
+    return {"status":"healthy","version":app.version,"ts":time.time(),
+            "components":{"api":"ok","memory":"ok","llm":LLM().health()}}
+
+@app.post("/ask")
+def ask(payload: AskIn):
+    q=payload.question.strip(); uid=payload.user_id.strip()
+    if q.startswith("/remember"):
+        content=q.replace("/remember","",1).strip()
+        ok=add_memory(uid,"note",content,1)
+        return {"ok":ok,"action":"remember","content":content}
+    if q.startswith("/whoami"):
+        ctx=get_user_context(uid); return {"ok":True,"action":"whoami","context":ctx}
+    if q.startswith("/search"):
+        query=q.replace("/search","",1).strip(); res=search_memories(uid,query,50)
+        return {"ok":True,"action":"search","results":res}
+    if q.startswith("/cleanup"):
+        try: days=int(q.replace("/cleanup","",1).strip() or "365"); days=max(1,min(days,365))
+        except: days=365
+        deleted=cleanup_old_memories(days)
+        return {"ok":True,"action":"cleanup","deleted":deleted,"days":days}
+    ctx=build_context(uid,q,k=30)
+    system=("أجب بالعربية، مختصرًا، بأسلوب أعمال مباشر. "
+            "استخدم سياق المستخدم دون إطالة. اعرض الخطوات مرقّمة إذا لزم.")
+    prompt=f"السياق:\n{ctx['summary']}\n\nالسؤال:\n{q}\n— انتهى —"
+    out=LLM().generate(system,prompt,max_tokens=512)
+    return {"answer":out.get('text',''),"used_provider":out.get('provider'),
+            "ctx_provider":ctx.get('used_provider'),"ctx_size":len(ctx.get('summary',''))}
+
+@app.post("/memory/add")
+def mem_add(payload: MemAddIn):
+    ok=add_memory(payload.user_id,payload.memory_type,payload.content,payload.importance); return {"ok":ok}
+@app.get("/memory/search")
+def mem_search(user_id:str,q:str):
+    return {"ok":True,"results":search_memories(user_id,q,50)}
+@app.get("/memory/stats")
+def mem_stats(user_id:str):
+    return {"ok":True,"stats":get_user_stats(user_id)}
+@app.post("/tools/run")
+def tools_run(spec: ToolRunIn):
+    res=router.run(spec.tool, spec.args or {})
+    if not res.get("ok"): raise HTTPException(status_code=400, detail=res)
+    return res

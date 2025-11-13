@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة تحكم SmartFriend</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #333;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+        
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .logo h1 {
+            color: #4a5568;
+            font-size: 1.8rem;
+        }
+        
+        .status-badge {
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+        
+        .status-healthy {
+            background: #48bb78;
+            color: white;
+        }
+        
+        .status-warning {
+            background: #ed8936;
+            color: white;
+        }
+        
+        .status-critical {
+            background: #f56565;
+            color: white;
+        }
+        
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease;
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .card h3 {
+            color: #4a5568;
+            margin-bottom: 15px;
+            font-size: 1.2rem;
+            border-bottom: 2px solid #e2e8f0;
+            padding-bottom: 10px;
+        }
+        
+        .stat {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            padding: 10px;
+            background: #f7fafc;
+            border-radius: 10px;
+        }
+        
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #2d3748;
+        }
+        
+        .stat-label {
+            color: #718096;
+        }
+        
+        .chart-container {
+            height: 200px;
+            margin-top: 15px;
+        }
+        
+        .alert {
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .alert-warning {
+            background: #fed7d7;
+            color: #c53030;
+            border-right: 4px solid #f56565;
+        }
+        
+        .alert-info {
+            background: #bee3f8;
+            color: #2b6cb0;
+            border-right: 4px solid #3182ce;
+        }
+        
+        .actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary {
+            background: #4299e1;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #3182ce;
+        }
+        
+        .btn-secondary {
+            background: #e2e8f0;
+            color: #4a5568;
+        }
+        
+        .btn-secondary:hover {
+            background: #cbd5e0;
+        }
+        
+        .search-section {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .search-form {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .search-input {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 1rem;
+        }
+        
+        .search-input:focus {
+            outline: none;
+            border-color: #4299e1;
+        }
+        
+        .results {
+            margin-top: 20px;
+        }
+        
+        .result-item {
+            background: #f7fafc;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            border-right: 4px solid #4299e1;
+        }
+        
+        .result-title {
+            font-weight: bold;
+            color: #2d3748;
+            margin-bottom: 5px;
+        }
+        
+        .result-url {
+            color: #718096;
+            font-size: 0.9rem;
+            margin-bottom: 8px;
+        }
+        
+        .result-snippet {
+            color: #4a5568;
+            line-height: 1.4;
+        }
+        
+        @media (max-width: 768px) {
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .header-content {
+                flex-direction: column;
+                gap: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="header-content">
+                <div class="logo">
+                    <h1>🧠 SmartFriend Dashboard</h1>
+                    <span id="systemStatus" class="status-badge status-healthy">جيد</span>
+                </div>
+                <div class="system-info">
+                    <div>الإصدار: 2.0.0</div>
+                    <div id="currentTime"></div>
+                </div>
+            </div>
+        </header>
+
+        <div class="dashboard-grid">
+            <!-- بطاقة صحة النظام -->
+            <div class="card">
+                <h3>📊 صحة النظام</h3>
+                <div class="stat">
+                    <span class="stat-label">حالة الخدمة</span>
+                    <span id="serviceStatus" class="stat-value">جيد</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-label">قاعدة البيانات</span>
+                    <span id="dbStatus" class="stat-value">نشطة</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-label">الذاكرة</span>
+                    <span id="memoryUsage" class="stat-value">0%</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-label">وقت التشغيل</span>
+                    <span id="uptime" class="stat-value">0 ساعة</span>
+                </div>
+            </div>
+
+            <!-- بطاقة الإحصائيات -->
+            <div class="card">
+                <h3>📈 الإحصائيات</h3>
+                <div class="stat">
+                    <span class="stat-label">المستندات</span>
+                    <span id="docCount" class="stat-value">0</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-label">عمليات البحث</span>
+                    <span id="searchCount" class="stat-value">0</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-label">الذكريات</span>
+                    <span id="memoryCount" class="stat-value">0</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-label">المحادثات</span>
+                    <span id="conversationCount" class="stat-value">0</span>
+                </div>
+            </div>
+
+            <!-- بطاقة الأداء -->
+            <div class="card">
+                <h3>⚡ الأداء</h3>
+                <div class="chart-container">
+                    <canvas id="performanceChart"></canvas>
+                </div>
+            </div>
+
+            <!-- بطاقة التنبيهات -->
+            <div class="card">
+                <h3>🔔 التنبيهات</h3>
+                <div id="alertsContainer">
+                    <!-- سيتم تعبئة التنبيهات ديناميكياً -->
+                </div>
+            </div>
+        </div>
+
+        <!-- قسم البحث -->
+        <div class="search-section">
+            <h3>🔍 البحث في المعرفة</h3>
+            <form class="search-form" onsubmit="performSearch(event)">
+                <input type="text" id="searchQuery" class="search-input" 
+                       placeholder="اكتب استعلام البحث..." required>
+                <button type="submit" class="btn btn-primary">بحث</button>
+            </form>
+            <div id="searchResults" class="results">
+                <!-- نتائج البحث -->
+            </div>
+        </div>
+
+        <!-- قسم الإجراءات -->
+        <div class="card">
+            <h3>🛠️ الإجراءات السريعة</h3>
+            <div class="actions">
+                <button class="btn btn-primary" onclick="runContentPromotion()">ترقية المحتوى</button>
+                <button class="btn btn-secondary" onclick="cleanupSystem()">تنظيف النظام</button>
+                <button class="btn btn-secondary" onclick="refreshStats()">تحديث الإحصائيات</button>
+                <button class="btn btn-secondary" onclick="exportData()">تصدير البيانات</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://127.0.0.1:8210';
+        let performanceChart;
+
+        // تحديث الوقت
+        function updateTime() {
+            const now = new Date();
+            document.getElementById('currentTime').textContent = 
+                now.toLocaleString('ar-SA');
+        }
+        setInterval(updateTime, 1000);
+        updateTime();
+
+        // تحميل بيانات النظام
+        async function loadSystemData() {
+            try {
+                const [healthRes, statsRes] = await Promise.all([
+                    fetch(`${API_BASE}/health`),
+                    fetch(`${API_BASE}/stats`)
+                ]);
+
+                const health = await healthRes.json();
+                const stats = await statsRes.json();
+
+                // تحديث صحة النظام
+                document.getElementById('systemStatus').textContent = 
+                    health.status === 'healthy' ? 'جيد' : 'تحذير';
+                document.getElementById('systemStatus').className = 
+                    `status-badge ${health.status === 'healthy' ? 'status-healthy' : 'status-warning'}`;
+
+                document.getElementById('serviceStatus').textContent = 
+                    health.status === 'healthy' ? 'جيد' : 'تحذير';
+                document.getElementById('dbStatus').textContent = 
+                    health.database.exists ? 'نشطة' : 'غير متاحة';
+
+                // تحديث الإحصائيات
+                document.getElementById('docCount').textContent = 
+                    stats.knowledge_base || 0;
+                document.getElementById('memoryCount').textContent = 
+                    stats.memories || 0;
+                document.getElementById('conversationCount').textContent = 
+                    stats.conversations || 0;
+
+                // تحديث الأداء (محاكاة)
+                updatePerformanceChart();
+
+            } catch (error) {
+                console.error('خطأ في تحميل بيانات النظام:', error);
+                showAlert('تعذر تحميل بيانات النظام', 'warning');
+            }
+        }
+
+        // تحديث مخطط الأداء
+        function updatePerformanceChart() {
+            const ctx = document.getElementById('performanceChart').getContext('2d');
+            
+            if (performanceChart) {
+                performanceChart.destroy();
+            }
+
+            performanceChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ['10:00', '11:00', '12:00', '13:00', '14:00', '15:00'],
+                    datasets: [{
+                        label: 'وقت الاستجابة (ثانية)',
+                        data: [0.8, 0.6, 0.9, 1.2, 0.7, 0.5],
+                        borderColor: '#4299e1',
+                        backgroundColor: 'rgba(66, 153, 225, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'ثواني'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // البحث
+        async function performSearch(event) {
+            event.preventDefault();
+            const query = document.getElementById('searchQuery').value;
+            const resultsDiv = document.getElementById('searchResults');
+
+            resultsDiv.innerHTML = '<div>جاري البحث...</div>';
+
+            try {
+                const response = await fetch(`${API_BASE}/search/simple?query=${encodeURIComponent(query)}&limit=5`);
+                const data = await response.json();
+
+                if (data.results && data.results.length > 0) {
+                    resultsDiv.innerHTML = data.results.map(result => `
+                        <div class="result-item">
+                            <div class="result-title">${result.title || 'بدون عنوان'}</div>
+                            <div class="result-url">${result.url}</div>
+                            <div class="result-snippet">${result.snippet || ''}</div>
+                        </div>
+                    `).join('');
+                } else {
+                    resultsDiv.innerHTML = '<div>لا توجد نتائج</div>';
+                }
+            } catch (error) {
+                resultsDiv.innerHTML = '<div>خطأ في البحث</div>';
+                console.error('خطأ في البحث:', error);
+            }
+        }
+
+        // إجراءات النظام
+        async function runContentPromotion() {
+            showAlert('جاري ترقية المحتوى...', 'info');
+            // تنفيذ ترقية المحتوى
+        }
+
+        async function cleanupSystem() {
+            try {
+                const response = await fetch(`${API_BASE}/system/cleanup`);
+                const result = await response.json();
+                showAlert('تم بدء تنظيف النظام', 'info');
+            } catch (error) {
+                showAlert('خطأ في تنظيف النظام', 'warning');
+            }
+        }
+
+        function refreshStats() {
+            loadSystemData();
+            showAlert('تم تحديث الإحصائيات', 'info');
+        }
+
+        async function exportData() {
+            showAlert('جاري تصدير البيانات...', 'info');
+            // تنفيذ تصدير البيانات
+        }
+
+        // عرض التنبيهات
+        function showAlert(message, type) {
+            const alertsContainer = document.getElementById('alertsContainer');
+            const alertDiv = document.createElement('div');
+            alertDiv.className = `alert alert-${type}`;
+            alertDiv.textContent = message;
+            
+            alertsContainer.appendChild(alertDiv);
+            
+            setTimeout(() => {
+                alertDiv.remove();
+            }, 5000);
+        }
+
+        // التهيئة
+        document.addEventListener('DOMContentLoaded', function() {
+            loadSystemData();
+            setInterval(loadSystemData, 30000); // تحديث كل 30 ثانية
+        });
+    </script>
+</body>
+</html>

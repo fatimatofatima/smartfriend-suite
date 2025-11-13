@@ -1,0 +1,6 @@
+الخلاصة التشغيلية للتعليم:
+1) الحوكمة: Tier-1 (رسمي)، Tier-2 (مراجع)، Tier-3 (تدوينات). المصادر في: /opt/smartfrind/datasets/sources.txt
+2) الإدخال: /opt/smartfrind/venv/bin/python /opt/smartfrind/app/smartfrind/ingest_v1.py
+3) التوجيه: /ask يفضّل الذاكرة، ثم LLM عند ثقة < 0.72
+4) التقييم: gold.csv + eval_harness.py وتشغيل التقييم لقياس acc و F1 و p95-lat
+5) التحسين: ارفع جودة المصادر والعتبات عند الحاجة

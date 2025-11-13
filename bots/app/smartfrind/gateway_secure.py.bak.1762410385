@@ -1,0 +1,135 @@
+# -*- coding: utf-8 -*-
+from fastapi import FastAPI, HTTPException, Request, Depends
+from pydantic import BaseModel
+from typing import Dict, Any
+import os, time, json, hmac, hashlib, base64, ipaddress
+import httpx
+
+VERSION = "5.0-secure-rbac"
+CORE_URL        = os.getenv("CORE_URL", "http://127.0.0.1:8213")
+API_KEY_CONF    = os.getenv("SMARTFRIND_API_KEY", "")
+JWT_SECRET_PATH = os.getenv("JWT_SECRET_PATH", "/var/lib/smartfrind/secret.key")
+ALLOW_CIDRS     = [c.strip() for c in os.getenv("ALLOW_CIDRS", "127.0.0.1/32").split(",") if c.strip()]
+AUDIT_PATH      = os.getenv("AUDIT_PATH", "/var/lib/smartfrind/audit.jsonl")
+MEMORY_PATH     = os.getenv("MEMORY_PATH", "/var/lib/smartfrind/memory.jsonl")
+
+def _b64u(b: bytes) -> str:
+    return base64.urlsafe_b64encode(b).rstrip(b"=").decode()
+
+def _b64d(s: str) -> bytes:
+    s = s + "=" * (-len(s) % 4)
+    return base64.urlsafe_b64decode(s)
+
+def _secret() -> bytes:
+    try:
+        return open(JWT_SECRET_PATH, "rb").read().strip()
+    except Exception:
+        return b"default"
+
+def jwt_encode(payload: Dict[str, Any], key: bytes) -> str:
+    h = _b64u(json.dumps({"alg":"HS256","typ":"JWT"}).encode())
+    p = _b64u(json.dumps(payload).encode())
+    sig = hmac.new(key, f"{h}.{p}".encode(), hashlib.sha256).digest()
+    return f"{h}.{p}.{_b64u(sig)}"
+
+def jwt_decode(token: str, key: bytes) -> Dict[str, Any]:
+    try:
+        h, p, s = token.split(".")
+    except ValueError:
+        raise ValueError("format")
+    expect = hmac.new(key, f"{h}.{p}".encode(), hashlib.sha256).digest()
+    if not hmac.compare_digest(expect, _b64d(s)):
+        raise ValueError("signature")
+    data = json.loads(_b64d(p))
+    if "exp" in data and time.time() > float(data["exp"]):
+        raise ValueError("expired")
+    return data
+
+def audit(entry: Dict[str, Any]) -> None:
+    entry = dict(entry); entry["timestamp"] = int(time.time())
+    os.makedirs(os.path.dirname(AUDIT_PATH), exist_ok=True)
+    with open(AUDIT_PATH, "a", encoding="utf-8") as f:
+        f.write(json.dumps(entry, ensure_ascii=False) + "\n")
+
+def mem_add(item: Dict[str, Any]) -> None:
+    os.makedirs(os.path.dirname(MEMORY_PATH), exist_ok=True)
+    with open(MEMORY_PATH, "a", encoding="utf-8") as f:
+        f.write(json.dumps(item, ensure_ascii=False) + "\n")
+
+def client_allowed(ip: str) -> bool:
+    try:
+        ip_obj = ipaddress.ip_address(ip)
+        nets = [ipaddress.ip_network(c, strict=False) for c in ALLOW_CIDRS]
+        return any(ip_obj in n for n in nets)
+    except Exception:
+        return False
+
+def guard(req: Request):
+    src_ip = req.client.host if req.client else "0.0.0.0"
+    if not client_allowed(src_ip):
+        audit({"endpoint": str(req.url.path), "denied": "cidr", "ip": src_ip})
+        raise HTTPException(403, "forbidden")
+    key = req.headers.get("X-API-Key", "").strip()
+    if not key:
+        audit({"endpoint": str(req.url.path), "denied": "missing_apikey", "ip": src_ip})
+        raise HTTPException(401, "api key required")
+    if key != API_KEY_CONF:
+        audit({"endpoint": str(req.url.path), "denied": "invalid_apikey", "ip": src_ip})
+        raise HTTPException(401, "invalid api key")
+    return True
+
+app = FastAPI(title="SmartFrind Secure Gateway", version=VERSION)
+
+@app.get("/health")
+def health(req: Request, _=Depends(guard)):
+    role = "unknown"
+    auth = req.headers.get("Authorization", "")
+    if auth.startswith("Bearer "):
+        try:
+            role = jwt_decode(auth.split(" ",1)[1].strip(), _secret()).get("role","unknown")
+        except Exception:
+            role = "unknown"
+    return {"status":"healthy","service":"gateway-secure","version":VERSION,"core":"healthy","user_role":role}
+
+class TokenReq(BaseModel):
+    role: str = "admin"
+    ttl_min: int = 30
+
+@app.post("/auth/token")
+def token(x: TokenReq, req: Request, _=Depends(guard)):
+    ttl = max(1, min(24*60, int(x.ttl_min)))
+    payload = {"role": x.role, "exp": time.time() + ttl * 60}
+    tok = jwt_encode(payload, _secret())
+    audit({"endpoint": "/auth/token", "role": x.role})
+    return {"token": tok, "role": x.role, "expires_in": ttl * 60}
+
+class AskReq(BaseModel):
+    question: str
+
+@app.post("/ask")
+def ask(x: AskReq, req: Request, _=Depends(guard)):
+    auth = req.headers.get("Authorization", "")
+    if not auth.startswith("Bearer "):
+        raise HTTPException(401, "bearer token required")
+    try:
+        p = jwt_decode(auth.split(" ",1)[1].strip(), _secret())
+    except Exception as e:
+        raise HTTPException(401, f"invalid token: {e}")
+    if p.get("role") not in ("operator","admin"):
+        raise HTTPException(403, "insufficient role")
+    try:
+        r = httpx.post(f"{CORE_URL}/answer", json={"question": x.question}, timeout=5.0)
+        if r.status_code == 200:
+            ans = r.json().get("reply", "fallback")
+        else:
+            ans = "fallback"
+    except Exception:
+        ans = "fallback"
+    mem_add({"q": x.question, "a": ans, "ts": int(time.time())})
+    audit({"endpoint": "/ask", "role": p.get("role")})
+    return {"answer": ans, "source": "core", "ts": int(time.time())}
+
+@app.post("/ingest")
+def ingest(req: Request, _=Depends(guard)):
+    audit({"endpoint": "/ingest"})
+    return {"ok": True}

@@ -1,0 +1,27 @@
+from importlib import import_module
+from fastapi import FastAPI, Request
+
+def load_target():
+    try:
+        mod = import_module("smartfrind.gateway")
+        app = getattr(mod, "app")
+        return app, False
+    except Exception as e:
+        f = FastAPI(title="SmartFrind Gateway", version="2.0-safe")
+        @f.get("/compat/health")
+        async def _health():
+            return {"status":"healthy","service":"gateway","fallback":True,"err":str(e)}
+        @f.api_route("/compat/{path:path}", methods=["GET","POST","PUT","DELETE","PATCH"])
+        async def _compat(request: Request, path: str):
+            return {"proxy":"fallback","path":path,"method":request.method}
+        return f, True
+
+_target, is_fallback = load_target()
+
+app = FastAPI(title="SmartFrind Gateway Wrapper", version="2.0-wrap")
+
+@app.get("/compat/health")
+async def health():
+    return {"status":"healthy","service":"gateway","fallback":is_fallback}
+
+app.mount("/", _target)

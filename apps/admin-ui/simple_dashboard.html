@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة مراقبة SmartFriend</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; background: #f5f5f5; }
+        .container { max-width: 1200px; margin: 0 auto; }
+        .card { background: white; padding: 20px; margin: 10px 0; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .status { padding: 10px; border-radius: 5px; margin: 5px 0; }
+        .healthy { background: #d4edda; color: #155724; }
+        .degraded { background: #fff3cd; color: #856404; }
+        .endpoint { background: #e9ecef; padding: 10px; margin: 5px 0; border-radius: 5px; }
+        button { background: #007bff; color: white; border: none; padding: 10px 15px; border-radius: 5px; cursor: pointer; margin: 5px; }
+        button:hover { background: #0056b3; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧠 لوحة مراقبة SmartFriend</h1>
+        
+        <div class="card">
+            <h3>📊 حالة النظام</h3>
+            <div id="healthStatus" class="status">جاري التحميل...</div>
+        </div>
+
+        <div class="card">
+            <h3>📈 الإحصائيات</h3>
+            <div id="statsInfo">جاري التحميل...</div>
+        </div>
+
+        <div class="card">
+            <h3>🔍 اختبار سريع</h3>
+            <input type="text" id="searchQuery" placeholder="اكتب استعلام بحث..." style="padding: 10px; width: 300px;">
+            <button onclick="testSearch()">اختبار البحث</button>
+            <div id="searchResults" style="margin-top: 10px;"></div>
+        </div>
+
+        <div class="card">
+            <h3>🛠️ الإجراءات</h3>
+            <button onclick="refreshAll()">تحديث الكل</button>
+            <button onclick="runMaintenance()">تشغيل الصيانة</button>
+            <button onclick="testAllEndpoints()">اختبار جميع النقاط</button>
+        </div>
+
+        <div class="card">
+            <h3>🔗 نقاط API المتاحة</h3>
+            <div class="endpoint">GET /health - حالة النظام</div>
+            <div class="endpoint">GET /stats - إحصائيات</div>
+            <div class="endpoint">GET /search/simple?query=... - بحث</div>
+            <div class="endpoint">POST /search - بحث متقدم</div>
+            <div class="endpoint">GET /memory - الذكريات</div>
+            <div class="endpoint">POST /memory - إضافة ذاكرة</div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://127.0.0.1:8210';
+
+        async function loadHealth() {
+            try {
+                const response = await fetch(API_BASE + '/health');
+                const data = await response.json();
+                
+                const statusDiv = document.getElementById('healthStatus');
+                statusDiv.className = 'status ' + (data.status === 'صحي' ? 'healthy' : 'degraded');
+                statusDiv.innerHTML = `
+                    <strong>الحالة:</strong> ${data.status}<br>
+                    <strong>قاعدة البيانات:</strong> ${data.database || 'غير معروف'}<br>
+                    <strong>الخدمة:</strong> ${data.service}
+                `;
+            } catch (error) {
+                document.getElementById('healthStatus').innerHTML = '❌ خطأ في تحميل الحالة';
+            }
+        }
+
+        async function loadStats() {
+            try {
+                const response = await fetch(API_BASE + '/stats');
+                const data = await response.json();
+                
+                let statsHtml = '';
+                for (const [key, value] of Object.entries(data)) {
+                    statsHtml += `<div><strong>${key}:</strong> ${value}</div>`;
+                }
+                document.getElementById('statsInfo').innerHTML = statsHtml;
+            } catch (error) {
+                document.getElementById('statsInfo').innerHTML = '❌ خطأ في تحميل الإحصائيات';
+            }
+        }
+
+        async function testSearch() {
+            const query = document.getElementById('searchQuery').value;
+            if (!query) return;
+
+            const resultsDiv = document.getElementById('searchResults');
+            resultsDiv.innerHTML = 'جاري البحث...';
+
+            try {
+                const response = await fetch(API_BASE + '/search/simple?query=' + encodeURIComponent(query) + '&limit=3');
+                const data = await response.json();
+                
+                if (data.results && data.results.length > 0) {
+                    let html = `<div><strong>عدد النتائج:</strong> ${data.results_count}</div>`;
+                    data.results.forEach(result => {
+                        html += `<div style="border: 1px solid #ddd; padding: 10px; margin: 5px 0;">
+                            <strong>${result.title || 'بدون عنوان'}</strong><br>
+                            <small>${result.url}</small><br>
+                            <em>${result.snippet || ''}</em>
+                        </div>`;
+                    });
+                    resultsDiv.innerHTML = html;
+                } else {
+                    resultsDiv.innerHTML = 'لا توجد نتائج';
+                }
+            } catch (error) {
+                resultsDiv.innerHTML = '❌ خطأ في البحث';
+            }
+        }
+
+        async function testAllEndpoints() {
+            const endpoints = [
+                '/health',
+                '/stats', 
+                '/search/simple?query=test&limit=1',
+                '/memory?limit=1'
+            ];
+
+            for (const endpoint of endpoints) {
+                try {
+                    const response = await fetch(API_BASE + endpoint);
+                    if (response.ok) {
+                        console.log(`✅ ${endpoint} - يعمل`);
+                    } else {
+                        console.log(`❌ ${endpoint} - خطأ: ${response.status}`);
+                    }
+                } catch (error) {
+                    console.log(`❌ ${endpoint} - فشل: ${error.message}`);
+                }
+            }
+            alert('تم اختبار جميع النقاط - راجع console للنتائج');
+        }
+
+        function refreshAll() {
+            loadHealth();
+            loadStats();
+        }
+
+        async function runMaintenance() {
+            alert('سيتم تشغيل الصيانة في الخلفية');
+            // يمكن إضافة استدعاء API للصيانة هنا
+        }
+
+        // التحميل الأولي
+        refreshAll();
+    </script>
+</body>
+</html>

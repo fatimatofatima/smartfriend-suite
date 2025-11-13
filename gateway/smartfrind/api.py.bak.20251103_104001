@@ -1,0 +1,43 @@
+import os, logging
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel
+from .core import setup_database, config, get_or_create_user
+from .memory import store_conversation, get_user_conversations
+from .logic import generate_response, detect_intent
+
+logging.basicConfig(level=logging.INFO)
+log = logging.getLogger("smartfrind.api")
+
+setup_database()
+app = FastAPI(title="SmartFrind API", version="2.0")
+
+class AskRequest(BaseModel):
+    question: str
+    user_id: int | None = None
+    username: str | None = None
+    first_name: str | None = None
+
+@app.get("/health")
+def health():
+    try:
+        return {"ok": True, "version":"2.0"}
+    except Exception:
+        return {"ok": False}
+
+@app.post("/ask")
+def ask(req: AskRequest):
+    try:
+        uid = None
+        if req.user_id:
+            uid = req.user_id
+        elif req.username or req.first_name:
+            uid = get_or_create_user(req.username or f"user_{os.getpid()}",
+                                     req.username or "", req.first_name or "User")
+        answer = generate_response(req.question, uid)
+        if uid:
+            intent, conf = detect_intent(req.question)
+            store_conversation(uid, req.question, answer, intent, conf)
+        return {"success": True, "answer": answer, "user_id": uid}
+    except Exception as e:
+        log.exception("ask error")
+        raise HTTPException(status_code=500, detail="internal error")

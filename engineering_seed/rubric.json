@@ -1,0 +1,10 @@
+{
+  "version": "1",
+  "checks": [
+    {"id":"ruff","weight":0.3},
+    {"id":"mypy","weight":0.3},
+    {"id":"tests","weight":0.3},
+    {"id":"docs","weight":0.1}
+  ],
+  "pass_score": 0.8
+}

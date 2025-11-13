@@ -1,0 +1,50 @@
+{
+  "generated":"2025-11-11T05:59:51+03:00",
+  "host":"vmi2733174",
+  "system":{
+    "uptime":"",
+    "os":"",
+    "kernel":"",
+    "cpu_cores":6,
+    "mem_total":"",
+    "disk_free":""
+  },
+  "services":{
+    "sf-unified":{"status":"","pid":yes
+516587
+516587,"mem_kb":0,"since":""},
+    "sf-memory":{"status":"","pid":yes
+520470
+520470,"mem_kb":0,"since":""},
+    "sf-factory":{"status":"","pid":yes
+540248
+540248,"mem_kb":0,"since":""},
+    "sf-bot":{"status":"","pid":yes
+516638
+516638,"mem_kb":0,"since":""}
+  },
+  "ports":"",
+  "health":{
+    "8170":"",
+    "8214":"",
+    "8220":""
+  },
+  "databases":{
+    "memory.db":{"size":"","tables":""},
+    "neural_memory.db":{"size":"","tables":""},
+    "smartfriend_unified.db":{"size":"","tables":""}
+  },
+  "files":{
+    "/opt/smartfriend-suite/apps/unified/unified_api.py":"",
+    "/opt/smartfriend-suite/apps/memory_api.py":"",
+    "/opt/smartfriend-suite/factory/gateway.py":"",
+    "/opt/smartfriend-suite/bots/main_bot.py":"",
+    "/etc/smartfriend/secrets.env":""
+  },
+  "failed_units":"",
+  "journal_size":"",
+  "ffactory":{
+    "path":"",
+    "size":""
+  }
+}

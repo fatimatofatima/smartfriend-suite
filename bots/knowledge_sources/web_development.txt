@@ -1,0 +1,22 @@
+# تطوير الويب
+
+## Frontend Development:
+- HTML: هيكل الصفحة
+- CSS: التصميم والتنسيق
+- JavaScript: التفاعل
+
+## Backend Development:
+- Node.js: JavaScript في السيرفر
+- Python: Django, Flask
+- PHP: Laravel, WordPress
+- Java: Spring Boot
+
+## قواعد البيانات:
+- MySQL: علائقية
+- MongoDB: NoSQL
+- PostgreSQL: متقدمة
+
+## أدوات التطوير:
+- Git: version control
+- Docker: containers
+- VS Code: code editor

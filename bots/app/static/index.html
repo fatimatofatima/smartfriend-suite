@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartFrind - الصديق الذكي</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+               background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+               margin: 0; padding: 20px; color: #333; }
+        .container { max-width: 800px; margin: 0 auto; background: white; 
+                    border-radius: 15px; padding: 30px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); }
+        h1 { color: #4a5568; text-align: center; margin-bottom: 30px; }
+        .chat-box { height: 400px; border: 1px solid #e2e8f0; border-radius: 10px; 
+                   padding: 15px; overflow-y: auto; margin-bottom: 20px; background: #f7fafc; }
+        .input-group { display: flex; gap: 10px; }
+        input { flex: 1; padding: 12px; border: 1px solid #cbd5e0; border-radius: 8px; font-size: 16px; }
+        button { background: #4caf50; color: white; border: none; padding: 12px 24px; 
+                border-radius: 8px; cursor: pointer; font-size: 16px; }
+        button:hover { background: #45a049; }
+        .message { margin: 10px 0; padding: 12px; border-radius: 10px; max-width: 80%; }
+        .user { background: #e3f2fd; margin-left: 20%; text-align: left; }
+        .bot { background: #fce4ec; margin-right: 20%; text-align: right; }
+        .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin: 20px 0; }
+        .stat-card { background: #f8f9fa; padding: 15px; border-radius: 8px; text-align: center; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧠 SmartFrind - الصديق الذكي</h1>
+        
+        <div class="stats" id="stats">
+            <div class="stat-card">
+                <h3>📊 الذاكرة</h3>
+                <p id="memory-count">...</p>
+            </div>
+            <div class="stat-card">
+                <h3>🔍 الفئات</h3>
+                <p id="categories-count">...</p>
+            </div>
+            <div class="stat-card">
+                <h3>🔄 الحالة</h3>
+                <p id="status">...</p>
+            </div>
+        </div>
+
+        <div class="chat-box" id="chatBox">
+            <div class="message bot">
+                <strong>SmartFrind:</strong> مرحباً! أنا الصديق الذكي. كيف يمكنني مساعدتك اليوم؟ 🚀
+            </div>
+        </div>
+
+        <div class="input-group">
+            <input type="text" id="questionInput" placeholder="اكتب سؤالك هنا..." onkeypress="handleKeyPress(event)">
+            <button onclick="askQuestion()">إرسال</button>
+        </div>
+
+        <div style="text-align: center; margin-top: 20px;">
+            <button onclick="loadStats()" style="background: #2196f3;">🔄 تحديث الإحصائيات</button>
+            <button onclick="testSpider()" style="background: #ff9800;">🕷️ تجربة السبايدر</button>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://127.0.0.1:8210';
+        
+        async function loadStats() {
+            try {
+                const response = await fetch(`${API_BASE}/memory/stats`);
+                const data = await response.json();
+                
+                document.getElementById('memory-count').textContent = data.total_entries + ' سجل';
+                document.getElementById('categories-count').textContent = Object.keys(data.categories).length + ' فئة';
+                document.getElementById('status').textContent = '🟢 نشط';
+            } catch (error) {
+                document.getElementById('status').textContent = '🔴 غير متصل';
+            }
+        }
+        
+        async function askQuestion() {
+            const input = document.getElementById('questionInput');
+            const question = input.value.trim();
+            
+            if (!question) return;
+            
+            // إضافة سؤال المستخدم للشات
+            addMessage(question, 'user');
+            input.value = '';
+            
+            try {
+                const response = await fetch(`${API_BASE}/ask?q=${encodeURIComponent(question)}`);
+                const data = await response.json();
+                
+                addMessage(data.answer, 'bot');
+            } catch (error) {
+                addMessage('عذراً، حدث خطأ في الاتصال بالخادم.', 'bot');
+            }
+        }
+        
+        function addMessage(text, sender) {
+            const chatBox = document.getElementById('chatBox');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${sender}`;
+            messageDiv.innerHTML = `<strong>${sender === 'user' ? 'أنت' : 'SmartFrind'}:</strong> ${text}`;
+            chatBox.appendChild(messageBox);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+        
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                askQuestion();
+            }
+        }
+        
+        async function testSpider() {
+            addMessage('🔍 جاري تشغيل السبايدر لجمع معرفة جديدة...', 'bot');
+            try {
+                const response = await fetch(`${API_BASE}/spider/crawl?max_pages=2`, {method: 'POST'});
+                const data = await response.json();
+                addMessage(`✅ ${data.message}`, 'bot');
+                loadStats(); // تحديث الإحصائيات
+            } catch (error) {
+                addMessage('❌ فشل تشغيل السبايدر', 'bot');
+            }
+        }
+        
+        // تحميل الإحصائيات عند البدء
+        loadStats();
+    </script>
+</body>
+</html>

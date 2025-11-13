@@ -1,0 +1,25 @@
+# /etc/systemd/system/smartfrind-core.service
+[Unit]
+Description=SmartFrind Core API (Backend)
+After=network.target
+
+[Service]
+Type=simple
+User=smartfrind
+Group=smartfrind
+WorkingDirectory=/opt/smartfrind/app
+Environment=PYTHONPATH=/opt/smartfrind/app
+ExecStart=/opt/smartfrind/venv/bin/python3 -m uvicorn smartfrind.core:app \
+    --host 127.0.0.1 \
+    --port 8213 \
+    --workers 1
+Restart=on-failure
+RestartSec=5s
+
+[Install]
+WantedBy=multi-user.target
+
+# /etc/systemd/system/smartfrind-core.service.d/override.conf
+[Service]
+ExecStart=
+ExecStart=/opt/smartfrind/venv/bin/python -m uvicorn smartfrind.asgi:app --host 127.0.0.1 --port 8213 --workers 1

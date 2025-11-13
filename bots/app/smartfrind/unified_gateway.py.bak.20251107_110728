@@ -1,0 +1,125 @@
+from fastapi import FastAPI, Query, Request
+from fastapi.middleware.cors import CORSMiddleware
+import sqlite3, os, random
+
+app = FastAPI(title="SmartFrind API", version="2.2.0")
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
+
+def _db(): return os.getenv("SF_DB", "/var/lib/smartfrind/smartfrind.db")
+def _conn(): return sqlite3.connect(_db(), timeout=10, isolation_level=None)
+
+def _syn(q:str)->str:
+    m = {
+        "بايثون":"python","لغة بايثون":"python",
+        "ذكاء اصطناعي":"ai","الذكاء الاصطناعي":"ai",
+        "تعلم الآلة":"machine learning","تعلم الالة":"machine learning",
+        "تعلم عميق":"deep learning","الشبكات العصبية":"neural networks",
+        "نماذج لغوية":"language model","نموذج لغوي":"language model"
+    }
+    s=q
+    for k,v in m.items(): s=s.replace(k,v)
+    return s
+
+@app.get("/ping")
+def ping(): return {"pong": True, "v": "2.2.0"}
+
+@app.get("/health")
+def health():
+    try:
+        c=_conn(); n=c.execute("SELECT COUNT(*) FROM ai_memory").fetchone()[0]; c.close()
+        return {"status":"ok","memory_entries":n,"db":_db()}
+    except Exception as e:
+        return {"status":"degraded","error":str(e),"db":_db()}
+
+@app.get("/")
+def root():
+    return {"message":"SmartFrind API","version":"2.2.0","endpoints":["/ask","/search","/v2/ask","/v2/search","/memory/stats","/categories"]}
+
+@app.get("/memory/stats")
+def stats():
+    c=_conn()
+    total=c.execute("SELECT COUNT(*) FROM ai_memory").fetchone()[0]
+    cats=dict(c.execute("SELECT category, COUNT(*) FROM ai_memory GROUP BY category").fetchall())
+    c.close()
+    return {"status":"healthy","total_entries":total,"categories":cats,"database_size":os.path.getsize(_db()) if os.path.exists(_db()) else 0}
+
+@app.get("/categories")
+def categories():
+    c=_conn()
+    rows=[r[0] for r in c.execute("SELECT DISTINCT category FROM ai_memory WHERE category IS NOT NULL").fetchall()]
+    c.close()
+    return {"categories":rows,"count":len(rows)}
+
+# ------- LIKE-based v1 (توافق خلفي) -------
+@app.get("/search")
+def search(query: str = Query(...), limit:int=10):
+    c=_conn()
+    rows=c.execute("""SELECT question,answer,category FROM ai_memory
+                      WHERE question LIKE ? OR answer LIKE ? OR category LIKE ?
+                      LIMIT ?""",(f'%{query}%',f'%{query}%',f'%{query}%',limit)).fetchall()
+    c.close()
+    return {"query":query,"results":[{"question":q,"answer":a,"category":cat} for q,a,cat in rows],"count":len(rows)}
+
+@app.get("/ask")
+def ask(q: str = Query(...)):
+    c=_conn()
+    rows=c.execute("""SELECT question,answer,category FROM ai_memory
+                      WHERE question LIKE ? OR answer LIKE ? OR category LIKE ?
+                      LIMIT 5""",(f'%{q}%',f'%{q}%',f'%{q}%')).fetchall()
+    c.close()
+    if rows:
+        q1,a1,c1=random.choice(rows)
+        return {"answer":a1,"source":"memory","category":c1,"confidence":"medium","results_count":len(rows)}
+    return {"answer":"🧠 لم أجد إجابة في الذاكرة. جرّب صياغة أخرى.","source":"fallback","confidence":"low"}
+
+@app.post("/ask")
+async def ask_post(req: Request):
+    try: payload=await req.json()
+    except: payload={}
+    q=payload.get("q") or payload.get("question") or payload.get("query") or payload.get("text")
+    if not q: return {"status":"error","error":"missing question","hint":'JSON {"question":"..."}'}
+    return ask(q=q)
+
+# ------- V2 FTS -------
+@app.get("/v2/search")
+def v2_search(query: str = Query(...), limit:int=10):
+    qe=_syn(query)
+    try:
+        c=_conn()
+        rows=c.execute("""
+            SELECT m.id, m.question, m.answer, m.category
+            FROM ai_memory_fts
+            JOIN ai_memory m ON m.id = ai_memory_fts.rowid
+            WHERE ai_memory_fts MATCH ?
+            LIMIT ?""",(qe,limit)).fetchall()
+        c.close()
+        return {"query":query,"query_expanded":qe,"results":[{"id":i,"question":q1,"answer":a,"category":cat} for i,q1,a,cat in rows],"count":len(rows)}
+    except Exception as e:
+        return {"query":query,"error":str(e),"count":0}
+
+@app.get("/v2/ask")
+def v2_ask(q: str = Query(...)):
+    qe=_syn(q)
+    try:
+        c=_conn()
+        rows=c.execute("""
+            SELECT m.question, m.answer, m.category
+            FROM ai_memory_fts
+            JOIN ai_memory m ON m.id = ai_memory_fts.rowid
+            WHERE ai_memory_fts MATCH ?
+            LIMIT 5""",(qe,)).fetchall()
+        c.close()
+        if rows:
+            q1,a1,c1=random.choice(rows)
+            return {"answer":a1,"source":"memory","category":c1,"confidence":"high","results_count":len(rows),"query_expanded":qe}
+        return {"answer":"لم أعثر على إجابة مطابقة.","source":"fallback","confidence":"low","query_expanded":qe}
+    except Exception as e:
+        return {"answer":"تعذر المعالجة.","source":"error","error":str(e),"confidence":"low"}
+
+@app.post("/v2/ask")
+async def v2_ask_post(req: Request):
+    try: payload=await req.json()
+    except: payload={}
+    q=payload.get("q") or payload.get("question") or payload.get("query") or payload.get("text")
+    if not q: return {"status":"error","error":"missing question","hint":'JSON {"question":"..."}'}
+    return v2_ask(q=q)

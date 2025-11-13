@@ -1,0 +1,28 @@
+Category,Name,URL
+Theory,Deep Learning Book,https://www.deeplearningbook.org/
+Vision,CS231n Notes,https://cs231n.github.io/
+Vision,CS231n Course Page,https://cs231n.stanford.edu/
+NLP,CS224N 2025,https://web.stanford.edu/class/cs224n/
+Practical,fast.ai Course,https://course.fast.ai/
+LLM,Hugging Face LLM Course,https://huggingface.co/learn/llm-course/en/chapter1/1
+LLM,HF Learn Hub,https://huggingface.co/learn
+LLM,Transformers Docs,https://huggingface.co/docs/transformers/en/index
+LLM,Transformers Quickstart,https://huggingface.co/docs/transformers/en/quicktour
+LLM,Cohere LLM University,https://cohere.com/llmu
+LLM,Cohere LLMU Docs,https://docs.cohere.com/docs/llmu-2
+Eval,HELM Portal,https://crfm.stanford.edu/helm/
+Eval,HELM GitHub,https://github.com/stanford-crfm/helm
+Eval,HELM Paper,https://arxiv.org/abs/2211.09110
+MLOps,GCP MLOps CI/CD/CT,https://docs.cloud.google.com/architecture/mlops-continuous-delivery-and-automation-pipelines-in-machine-learning
+MLOps,ML Test Score (site),https://research.google/pubs/the-ml-test-score-a-rubric-for-ml-production-readiness-and-technical-debt-reduction/
+MLOps,ML Test Score (PDF),https://research.google.com/pubs/archive/45742.pdf
+MLOps,Vertex AI MLOps,https://cloud.google.com/vertex-ai/docs/start/introduction-mlops
+MLOps,DL.ai ML in Production,https://www.deeplearning.ai/courses/machine-learning-in-production/
+MLOps,DL.ai Coursera MLiP,https://www.coursera.org/learn/introduction-to-machine-learning-in-production
+Data,cleanlab Docs,https://docs.cleanlab.ai/
+Data,cleanlab GitHub,https://github.com/cleanlab/cleanlab
+Data,Landing Data-Centric AI,https://landing.ai/data-centric-ai
+Data,DataCentricAI Hub,https://datacentricai.org/
+Data,CleanVision Docs,https://cleanvision.readthedocs.io/
+Research,HF Trending Papers,https://huggingface.co/papers/trending
+Research,HF Daily Papers,https://huggingface.co/papers

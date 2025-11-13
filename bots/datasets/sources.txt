@@ -1,0 +1,6 @@
+/opt/smartfrind/datasets/guide.txt
+# ضع هنا روابط أو مسارات ملفات:
+# أمثلة:
+# /opt/smartfrind/datasets/guide.txt
+# /opt/smartfrind/datasets/book.pdf
+# https://ar.wikipedia.org/wiki/%D8%AA%D8%B9%D9%84%D9%85_%D8%A2%D9%84%D9%8A

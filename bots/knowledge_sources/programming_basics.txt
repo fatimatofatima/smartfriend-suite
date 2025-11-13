@@ -1,0 +1,35 @@
+# أساسيات البرمجة
+
+## ما هي البرمجة؟
+البرمجة هي عملية كتابة تعليمات لأجهزة الكمبيوتر لتنفيذ مهام محددة.
+
+## أنواع لغات البرمجة:
+1. لغات عالية المستوى: Python, Java, C#
+2. لغات منخفضة المستوى: C, C++, Assembly
+3. لغات Scripting: JavaScript, PHP, Ruby
+
+## مفاهيم أساسية:
+- المتغيرات: تخزين البيانات
+- الشروط: if, else, switch
+- الحلقات: for, while
+- الدوال: reusable code blocks
+
+## Python مثال:
+print("Hello World")  # طباعة نص
+x = 5  # متغير
+if x > 0:  # شرط
+    print("Positive")
+
+## Java مثال:
+public class Main {
+    public static void main(String[] args) {
+        System.out.println("Hello World");
+    }
+}
+
+## JavaScript مثال:
+console.log("Hello World");
+let name = "John";
+if (name === "John") {
+    console.log("Hello John");
+}

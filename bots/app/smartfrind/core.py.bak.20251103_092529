@@ -1,0 +1,68 @@
+import os, re, json, math, time, hashlib, sqlite3, logging
+from datetime import datetime, timedelta
+from dataclasses import dataclass
+from typing import Any, Dict, List, Optional
+from collections import Counter
+from enum import Enum
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
+log = logging.getLogger("smartfrind")
+
+def _env(*names, default=None):
+    for n in names:
+        v = os.getenv(n)
+        if v not in (None, ""): return v
+    return default
+
+DB = _env("SMARTFRIND_DB","SF_DB","DB_NAME", default="/opt/smartfrind/smartfrind.db")
+
+def connect():
+    con = sqlite3.connect(DB)
+    con.row_factory = sqlite3.Row
+    return con
+
+def sha1(s:str)->str: return hashlib.sha1(s.encode("utf-8")).hexdigest()
+def now()->str: return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+# DDL الأساسي
+DDL = """
+PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL;
+
+CREATE TABLE IF NOT EXISTS users(user_id TEXT PRIMARY KEY, handle TEXT, platform TEXT, created_at DATETIME DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE IF NOT EXISTS interactions(id INTEGER PRIMARY KEY AUTOINCREMENT, session_id TEXT, user_id TEXT, user_input TEXT NOT NULL, ai_response TEXT, intent_type TEXT, latency_ms INTEGER, error_code TEXT, timestamp DATETIME DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE IF NOT EXISTS knowledge_base(id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT, raw_data TEXT NOT NULL, category TEXT NOT NULL, tags TEXT, source_link TEXT, checksum TEXT UNIQUE, date_learned DATETIME DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE IF NOT EXISTS conscious_memory(id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, session_id TEXT NOT NULL, memory_type TEXT NOT NULL, content TEXT NOT NULL, importance REAL DEFAULT 0.5, category TEXT, entities_json TEXT, access_count INTEGER DEFAULT 0, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, last_accessed TIMESTAMP DEFAULT CURRENT_TIMESTAMP, is_active BOOLEAN DEFAULT 1);
+CREATE VIRTUAL TABLE IF NOT EXISTS kb_fts USING fts5(title, text, category, tags, content='knowledge_base', content_rowid='id', tokenize='unicode61');
+"""
+
+def init_db():
+    con = connect()
+    con.executescript(DDL)
+    con.commit(); con.close()
+
+class MemoryType(Enum): 
+    EPISODIC="episodic"; SEMANTIC="semantic"; PROCEDURAL="procedural"; CONTEXTUAL="contextual"
+
+def extract_entities(text:str)->List[str]:
+    ents = []
+    ents += re.findall(r'https?://[^\s]+', text)
+    ents += re.findall(r'\b\d{1,2}[/-]\d{1,2}[/-]\d{2,4}\b', text)
+    return list(set(ents))
+
+def embed_fallback(text:str)->List[float]:
+    ws = re.findall(r"[\w\u0600-\u06FF]+", text.lower())
+    from collections import Counter
+    c = Counter(ws); dim = 384; v = [0.0]*dim
+    for i,(w,f) in enumerate(list(c.items())[:min(100,dim)]): 
+        v[i] = min(1.0, f/10.0)
+    n = math.sqrt(sum(x*x for x in v)) or 1.0
+    return [x/n for x in v]
+
+# === hotfix: ConsciousMemory (if missing) ===
+class ConsciousMemory:
+    def __init__(self, user_id: str, content: str, memory_type: str, importance: float = 0.5):
+        self.user_id = user_id
+        self.content = content
+        self.memory_type = memory_type
+        self.importance = importance
+        self.created_at = now()

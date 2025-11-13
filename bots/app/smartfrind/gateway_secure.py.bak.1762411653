@@ -1,0 +1,124 @@
+# -*- coding: utf-8 -*-
+from fastapi import FastAPI, HTTPException, Request, Depends
+from pydantic import BaseModel
+from typing import Dict, Any, Optional
+import os, time, json, hmac, hashlib, base64
+import httpx
+
+app = FastAPI(title="SmartFrind Secure Gateway")
+VERSION = "5.0-secure-rbac"
+
+# إعدادات من البيئة
+CORE_URL        = os.getenv("CORE_URL", "http://127.0.0.1:8213")
+API_KEY_CONF    = os.getenv("SMARTFRIND_API_KEY", "")
+JWT_SECRET_PATH = os.getenv("JWT_SECRET_PATH", "/var/lib/smartfrind/secret.key")
+AUDIT_PATH      = os.getenv("AUDIT_PATH", "/var/lib/smartfrind/audit.jsonl")
+
+# نماذج
+class TokenRequest(BaseModel):
+    role: str
+    ttl_min: int = 30
+
+class AskRequest(BaseModel):
+    question: str
+
+# أدوات
+def _secret() -> bytes:
+    try:
+        return open(JWT_SECRET_PATH, "rb").read().strip()
+    except Exception:
+        return b"default"
+
+def _b64u(data: bytes) -> str:
+    return base64.urlsafe_b64encode(data).decode().rstrip("=")
+
+def _b64u_decode(s: str) -> bytes:
+    pad = '=' * (-len(s) % 4)
+    return base64.urlsafe_b64decode(s + pad)
+
+def _audit(endpoint: str, client_ip: str, user_agent: str, role: str="unknown") -> None:
+    try:
+        with open(AUDIT_PATH, "a") as f:
+            f.write(json.dumps({
+                "timestamp": int(time.time()),
+                "endpoint": endpoint,
+                "client_ip": client_ip,
+                "user_agent": user_agent,
+                "user_role": role
+            }) + "\n")
+    except Exception:
+        pass
+
+def _verify_api_key(api_key: Optional[str]) -> None:
+    if not api_key or not hmac.compare_digest(api_key, API_KEY_CONF):
+        raise HTTPException(status_code=401, detail="api key required")
+
+def _jwt_create(role: str, ttl_min: int) -> str:
+    header = {"alg":"HS256","typ":"JWT"}
+    payload = {"role": role, "iat": int(time.time()), "exp": int(time.time())+ttl_min*60}
+    msg = f"{_b64u(json.dumps(header).encode())}.{_b64u(json.dumps(payload).encode())}"
+    sig = hmac.new(_secret(), msg.encode(), hashlib.sha256).digest()
+    return f"{msg}.{_b64u(sig)}"
+
+def _jwt_verify(token: str) -> Dict[str, Any]:
+    try:
+        h_b64, p_b64, s_b64 = token.split(".")
+        msg = f"{h_b64}.{p_b64}"
+        expected = hmac.new(_secret(), msg.encode(), hashlib.sha256).digest()
+        if not hmac.compare_digest(expected, _b64u_decode(s_b64)):
+            raise ValueError("bad-signature")
+        payload = json.loads(_b64u_decode(p_b64))
+        if payload.get("exp", 0) < time.time():
+            raise ValueError("expired")
+        return payload
+    except Exception:
+        raise HTTPException(status_code=401, detail="token")
+
+# Dependencies
+async def dep_api_key(req: Request) -> str:
+    k = req.headers.get("X-API-Key")
+    _verify_api_key(k)
+    return k
+
+async def dep_jwt(req: Request) -> Dict[str, Any]:
+    auth = req.headers.get("Authorization","")
+    if not auth.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="token")
+    return _jwt_verify(auth[7:])
+
+# Routes
+@app.post("/auth/token")
+async def auth_token(body: TokenRequest, req: Request, _: str = Depends(dep_api_key)):
+    if body.role not in ("admin","operator","user"):
+        raise HTTPException(status_code=400, detail="role")
+    tok = _jwt_create(body.role, body.ttl_min)
+    _audit("/auth/token", req.client.host, req.headers.get("user-agent",""), body.role)
+    return {"token": tok, "role": body.role, "expires_in": body.ttl_min*60}
+
+@app.get("/health")
+async def health(req: Request, _: str = Depends(dep_api_key), claims: Dict[str,Any] = Depends(dep_jwt)):
+    core = "unreachable"
+    try:
+        async with httpx.AsyncClient(timeout=5.0) as c:
+            r = await c.get(f"{CORE_URL}/health")
+            core = "healthy" if r.status_code == 200 else "unhealthy"
+    except Exception:
+        core = "unreachable"
+    _audit("/health", req.client.host, req.headers.get("user-agent",""), claims.get("role","unknown"))
+    return {"status":"healthy","service":"gateway-secure","version":VERSION,"core":core,"user_role":claims.get("role","unknown")}
+
+@app.post("/ask")
+async def ask(body: AskRequest, req: Request, _: str = Depends(dep_api_key), claims: Dict[str,Any] = Depends(dep_jwt)):
+    if claims.get("role") not in ("admin","operator"):
+        raise HTTPException(status_code=403, detail="forbidden")
+    async with httpx.AsyncClient(timeout=15.0) as c:
+        r = await c.post(f"{CORE_URL}/answer", json={"question": body.question})
+    if r.status_code != 200:
+        raise HTTPException(status_code=502, detail="core")
+    _audit("/ask", req.client.host, req.headers.get("user-agent",""), claims.get("role","unknown"))
+    out = r.json()
+    return {"answer": out.get("reply",""), "source":"core", "ts": int(time.time())}
+
+@app.get("/")
+async def root():
+    return {"message": "SmartFrind Secure Gateway", "version": VERSION}

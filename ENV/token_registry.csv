@@ -1,0 +1,4 @@
+name,token_type,token_value,scope,owner,notes
+bot_main,telegram,REPLACE_TELEGRAM_TOKEN_MAIN,chat,owner_primary,primary user bot
+bot_dev,telegram,REPLACE_TELEGRAM_TOKEN_DEV,ops,owner_primary,developer bot
+llm_main,provider_key,REPLACE_LLM_API_KEY,llm,owner_primary,model provider

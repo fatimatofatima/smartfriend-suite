@@ -1,0 +1,37 @@
+import os, logging
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel
+from .logging_conf import setup_logging
+from .db import Base, engine, ensure_fts5
+from .models import KnowledgeBase, UserLongTermMemory, SemanticIndex
+from .health import router as health_router
+from .vector import hybrid_search, synth_answer
+setup_logging()
+log = logging.getLogger("smartfrind.api")
+# تهيئة الجداول + FTS5
+Base.metadata.create_all(bind=engine)
+try:
+    ensure_fts5()
+except Exception as e:
+    log.warning(f"FTS5 init warning: {e}")
+app = FastAPI(title="SmartFrind API", version="2.0")
+app.include_router(health_router)
+class AskRequest(BaseModel):
+    question: str
+    user_id: str | None = None
+@app.get("/")
+def root(): return {"message":"SmartFrind API","status":"active"}
+@app.post("/ask")
+def ask_question(req: AskRequest):
+    try:
+        ctx = hybrid_search(req.question, top=8)
+        ans = synth_answer(req.question, ctx)
+        return {"success": True, "answer": ans["answer"], "contexts": len(ctx)}
+    except Exception as e:
+        log.error(f"/ask error: {e}")
+        raise HTTPException(status_code=500, detail="internal error")
+if __name__ == "__main__":
+    import uvicorn
+    host = os.getenv("APP_HOST","0.0.0.0")
+    port = int(os.getenv("APP_PORT","8000"))
+    uvicorn.run("smartfrind.api:app", host=host, port=port, reload=False, workers=1)

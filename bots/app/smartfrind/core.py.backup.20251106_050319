@@ -1,0 +1,24 @@
+from fastapi import FastAPI
+import os
+
+# إنشاء تطبيق FastAPI
+app = FastAPI(title="SmartFrind Core API", version="1.0")
+
+@app.get("/health")
+async def health_check():
+    return {"status": "ok", "service": "core", "port": 8213}
+
+@app.get("/")
+async def root():
+    return {"message": "SmartFrind Core API is running"}
+
+# إعدادات السجلات (مبسطة)
+def setup_logging():
+    import logging
+    logging.basicConfig(level=logging.INFO)
+    
+setup_logging()
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(app, host="127.0.0.1", port=8213)

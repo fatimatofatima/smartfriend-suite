@@ -1,0 +1,32 @@
+import os, logging
+from fastapi import FastAPI
+from pydantic import BaseModel
+from .logging_conf import setup_logging
+from .db import Base, engine
+from . import health
+
+setup_logging("smartfrind.api")
+log = logging.getLogger("smartfrind.api")
+
+def create_app():
+    Base.metadata.create_all(bind=engine)
+    app = FastAPI(title="SmartFrind API", version="1.0")
+    app.include_router(health.router)
+
+    class AskIn(BaseModel):
+        question: str
+
+    @app.post("/ask")
+    def ask(payload: AskIn):
+        q = payload.question.strip()
+        return {"ok": True, "answer": f"سؤالك: {q}", "source": "api"}
+
+    return app
+
+app = create_app()
+
+if __name__ == "__main__":
+    import uvicorn
+    host = os.getenv("APP_HOST","0.0.0.0")
+    port = int(os.getenv("APP_PORT","8000"))
+    uvicorn.run("smartfrind.api:app", host=host, port=port, reload=False, workers=1)

@@ -1,0 +1,23 @@
+#!/usr/bin/env python3
+import os, json, subprocess, sys, time
+ROOT="/opt/smartfriend-suite"
+SERV=json.load(open("/etc/smartfriend/services.json"))
+def sh(cmd): 
+    p=subprocess.Popen(cmd,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
+    o,e=p.communicate(); return p.returncode,o.strip(),e.strip()
+def diag():
+    lines=[]
+    for n,m in SERV.items():
+        rc,o,_=sh(["systemctl","is-active",m.get("unit","")]); lines.append(f"{n}:{o}")
+    for n,m in SERV.items():
+        rc,o,_=sh(["curl","-sS",m.get("health","")]); lines.append(f"{m.get('health','')}: {'ok' if rc==0 and o else 'fail'}")
+    print("\n".join(lines))
+def tree():
+    rc,o,_=sh(["bash","-lc","find /opt -maxdepth 3 -type f -name '*.py' -o -name '*.sh' | wc -l"])
+    print(f"files:/opt(py,sh)={o}")
+def main():
+    cmd=sys.argv[1] if len(sys.argv)>1 else "diag"
+    if cmd=="diag": diag()
+    elif cmd=="tree": tree()
+    else: print("usage: sfctl [diag|tree]")
+if __name__=="__main__": main()

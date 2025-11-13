@@ -1,0 +1,131 @@
+1. SYSTEM INFORMATION
+=====================
+Uptime: up 2 days, 20 hours, 8 minutes
+OS: Ubuntu 22.04.5 LTS
+Kernel: 5.15.0-161-generic
+CPU: 6 cores
+Memory: 11Gi total
+Disk: 176G free
+
+2. SERVICES DETAILED STATUS
+===========================
+--- sf-unified.service ---
+Status: ACTIVE
+Uptime: Tue 2025-11-11 02:10:28 +03
+Memory: 47583232 bytes
+PID: 159757
+
+--- sf-memory.service ---
+Status: ACTIVE
+Uptime: Tue 2025-11-11 02:10:28 +03
+Memory: 34889728 bytes
+PID: 159791
+
+--- sf-factory.service ---
+Status: INACTIVE
+Error: failed (Result: exit-code) since Tue 2025-11-11 04:27:14 +03; 6min ago
+Unknown
+
+--- sf-bot.service ---
+Status: ACTIVE
+Uptime: Tue 2025-11-11 02:10:30 +03
+Memory: 35852288 bytes
+PID: 159868
+
+3. API HEALTH CHECK
+===================
+--- Unified API ---
+{
+    "status": "ok",
+    "version": "3.0",
+    "timestamp": "2025-11-11T04:33:37.063724",
+    "memory": {
+        "status": "healthy",
+        "type": "advanced_memory",
+        "database": "sqlite"
+    },
+    "factory": {
+        "status": "ok",
+        "factory": "gw"
+    }
+}
+
+--- Memory API ---
+{
+    "status": "healthy",
+    "type": "advanced_memory",
+    "database": "sqlite"
+}
+
+--- Factory API ---
+{
+    "status": "ok",
+    "factory": "gw"
+}
+
+4. DATABASE STATISTICS
+======================
+--- memory.db ---
+  conversations  memories: 6 rows
+Size: 16K
+
+--- neural_memory.db ---
+  knowledge_connections  neural_memory          neural_skills: N/A rows
+  learning_insights      neural_patterns        skills_registry: N/A rows
+Size: 44K
+
+--- smartfriend_unified.db ---
+  authorization_log     kb_fts_config         search_index: N/A rows
+  bronze_pages          kb_fts_content        search_index_config: N/A rows
+  classification_cache  kb_fts_data           search_index_content: N/A rows
+  conversations         kb_fts_docsize        search_index_data: N/A rows
+  data_sources          kb_fts_idx            search_index_docsize: N/A rows
+  etl_runs              knowledge_base        search_index_idx: N/A rows
+  faiss_map             memories              silver_docs: N/A rows
+  ingest_runs           memory_links          staging_clean: N/A rows
+  interactions          memory_vectors        staging_raw: N/A rows
+  kb_fts                query_cache           vector_status: N/A rows
+Size: 209M
+
+5. CONFIGURATION FILES
+======================
+--- sf-unified.service ---
+Size: 4.0K
+Permissions: 644 root:root
+
+--- sf-memory.service ---
+Size: 4.0K
+Permissions: 644 root:root
+
+--- sf-factory.service ---
+Size: 4.0K
+Permissions: 644 root:root
+
+--- sf-bot.service ---
+Size: 4.0K
+Permissions: 644 root:root
+
+--- secrets.env ---
+Size: 4.0K
+Permissions: 600 root:root
+Keys: 5
+
+6. RECENT LOGS
+==============
+--- Last 10 System Errors ---
+Nov 11 02:04:26 vmi2733174 systemd[156871]: sf-hybrid.service: Failed to set up credentials: Protocol error
+Nov 11 02:04:26 vmi2733174 systemd[156871]: sf-hybrid.service: Failed at step CREDENTIALS spawning /usr/bin/python3: Protocol error
+Nov 11 02:04:31 vmi2733174 systemd[156935]: sf-hybrid.service: Failed to set up credentials: Protocol error
+Nov 11 02:04:31 vmi2733174 systemd[156935]: sf-hybrid.service: Failed at step CREDENTIALS spawning /usr/bin/python3: Protocol error
+Nov 11 02:04:36 vmi2733174 systemd[157023]: sf-hybrid.service: Failed to set up credentials: Protocol error
+Nov 11 02:04:36 vmi2733174 systemd[157023]: sf-hybrid.service: Failed at step CREDENTIALS spawning /usr/bin/python3: Protocol error
+Nov 11 02:07:18 vmi2733174 systemd[1]: Failed to start Factory Gateway (8170).
+Nov 11 02:09:49 vmi2733174 systemd[1]: Failed to start Factory Gateway (8170).
+Nov 11 02:10:38 vmi2733174 systemd[1]: Failed to start Factory Gateway (8170).
+Nov 11 04:27:14 vmi2733174 systemd[1]: Failed to start Factory Gateway (8170).
+
+7. RECOMMENDATIONS
+==================
+✅ Run regular audits: sf-audit
+✅ Monitor system: sf-monitor
+✅ Check logs: journalctl -u sf-* -f

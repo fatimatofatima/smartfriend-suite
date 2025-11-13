@@ -1,0 +1,327 @@
+from fastapi import FastAPI, HTTPException, BackgroundTasks
+from pydantic import BaseModel
+import os, requests, time, asyncio
+from typing import Dict, Any, List, Optional
+from .memory import memory_system, add_memory, get_user_memories, get_user_context
+from .llm_provider import llm_provider
+
+app = FastAPI(
+    title="SmartFriend AI Pro",
+    description="نظام ذكاء اصطناعي متكامل بذاكرة دائمة وLLM متعدد المزودين",
+    version="3.0",
+    docs_url="/docs",
+    redoc_url="/redoc"
+)
+
+# نماذج البيانات
+class AskRequest(BaseModel):
+    question: str
+    user_id: str = "anonymous"
+    use_context: bool = True
+
+class MemoryRequest(BaseModel):
+    user_id: str
+    content: str
+    memory_type: str = "note"
+    importance: int = 1
+    tags: str = ""
+
+class SearchRequest(BaseModel):
+    user_id: str
+    query: str
+    limit: int = 10
+
+class LLMConfigRequest(BaseModel):
+    provider: str
+    model: Optional[str] = None
+    temperature: Optional[float] = None
+
+# endpoints الأساسية
+@app.get("/")
+async def root():
+    return {
+        "message": "مرحبًا بكم في SmartFriend AI Pro",
+        "version": "3.0",
+        "features": [
+            "ذاكرة دائمة متقدمة",
+            "LLM متعدد المزودين", 
+            "نظام Fallback ذكي",
+            "إحصائيات استخدام",
+            "بحث متقدم",
+            "واجهات إدارة"
+        ]
+    }
+
+@app.get("/health")
+async def health_check():
+    """فحص صحة شامل للنظام"""
+    health_status = {
+        "status": "healthy",
+        "version": "3.0",
+        "timestamp": time.time(),
+        "components": {
+            "api": "operational",
+            "memory": "operational",
+            "llm": "operational"
+        }
+    }
+    
+    # فحص الذاكرة
+    try:
+        test_memory = memory_system.get_user_stats("health_check")
+        health_status["components"]["memory"] = "operational"
+    except Exception as e:
+        health_status["components"]["memory"] = f"degraded: {str(e)}"
+        health_status["status"] = "degraded"
+    
+    # فحص LLM
+    try:
+        providers = llm_provider.get_available_providers()
+        health_status["components"]["llm"] = f"operational ({len(providers)} providers)"
+    except Exception as e:
+        health_status["components"]["llm"] = f"degraded: {str(e)}"
+        health_status["status"] = "degraded"
+    
+    return health_status
+
+@app.post("/ask")
+async def ask_question(request: AskRequest):
+    """ال endpoint الرئيسي للأسئلة مع الذاكرة والـ LLM"""
+    start_time = time.time()
+    
+    user_id = request.user_id
+    question = request.question.strip()
+    
+    # معالجة الأوامر الخاصة
+    if question.startswith("/remember ") or question.startswith("احفظ "):
+        content = question.split(" ", 1)[1].strip()
+        success = memory_system.add_memory(user_id, "note", content, 2)
+        return {
+            "success": success,
+            "answer": "✅ تم حفظ المعلومة في الذاكرة الدائمة" if success else "❌ فشل في الحفظ",
+            "processing_time": round(time.time() - start_time, 2)
+        }
+    
+    elif question in ["/whoami", "/memory", "مين انا", "من أنا", "ذاكرتي"]:
+        stats = memory_system.get_user_stats(user_id)
+        memories = memory_system.get_user_memories(user_id, "note", 10)
+        
+        response = f"📊 إحصائياتك:\n"
+        response += f"• عدد الذكريات: {stats.get('total_memories', 0)}\n"
+        response += f"• الأيام النشطة: {stats.get('active_days', 0)}\n"
+        response += f"• آخر نشاط: {stats.get('last_activity', 'Never')}\n\n"
+        
+        if memories:
+            response += "📝 آخر الذكريات:\n" + "\n".join([f"• {m['content']}" for m in memories[:5]])
+        else:
+            response += "📝 لا توجد ذكريات بعد. استخدم '/remember' لحفظ معلومات."
+        
+        return {
+            "success": True,
+            "answer": response,
+            "processing_time": round(time.time() - start_time, 2)
+        }
+    
+    elif question.startswith("/search "):
+        query = question.split(" ", 1)[1].strip()
+        results = memory_system.search_memories(user_id, query, 5)
+        
+        if results:
+            response = f"🔍 نتائج البحث عن '{query}':\n"
+            response += "\n".join([f"• {r['content']}" for r in results])
+        else:
+            response = f"🔍 لا توجد نتائج للبحث عن '{query}'"
+        
+        return {
+            "success": True,
+            "answer": response,
+            "processing_time": round(time.time() - start_time, 2)
+        }
+    
+    elif question == "/stats":
+        user_stats = memory_system.get_user_stats(user_id)
+        llm_stats = llm_provider.get_stats()
+        
+        response = f"📈 إحصائيات النظام:\n"
+        response += f"• طلبات LLM: {llm_stats['total_requests']}\n"
+        response += f"• نسبة النجاح: {llm_stats['success_rate_percent']}%\n"
+        response += f"• متوسط وقت الاستجابة: {llm_stats['avg_response_time_seconds']}s\n"
+        response += f"• مزودين نشطين: {', '.join(llm_stats['active_providers'])}\n\n"
+        response += f"👤 إحصائياتك:\n"
+        response += f"• ذكريات: {user_stats.get('total_memories', 0)}\n"
+        response += f"• أيام نشطة: {user_stats.get('active_days', 0)}"
+        
+        return {
+            "success": True,
+            "answer": response,
+            "processing_time": round(time.time() - start_time, 2)
+        }
+    
+    elif question.startswith("/cleanup"):
+        # تنظيف الذكريات القديمة
+        days = 30
+        if " " in question:
+            try:
+                days = int(question.split(" ")[1])
+            except ValueError:
+                pass
+        
+        success = memory_system.cleanup_old_memories(user_id, days)
+        response = f"🧹 تم تنظيف الذكريات الأقدم من {days} يوم" if success else "❌ فشل في التنظيف"
+        
+        return {
+            "success": success,
+            "answer": response,
+            "processing_time": round(time.time() - start_time, 2)
+        }
+    
+    # معالجة السؤال العادي
+    context = memory_system.get_user_context(user_id, question) if request.use_context else ""
+    
+    # تسجيل السؤال في الذاكرة
+    memory_system.add_memory(user_id, "chat", f"س: {question}")
+    
+    # توليد الرد باستخدام LLM
+    llm_result = llm_provider.generate_response(question, context)
+    
+    # تسجيل الرد في الذاكرة
+    memory_system.add_memory(user_id, "chat", f"ج: {llm_result['response']}")
+    
+    return {
+        "success": True,
+        "answer": llm_result["response"],
+        "provider": llm_result["provider"],
+        "context_used": llm_result["context_used"],
+        "processing_time": round(time.time() - start_time, 2),
+        "cache_hit": False  # يمكن إضافة منطق للكاش لاحقًا
+    }
+
+# واجهات إدارة الذاكرة
+@app.get("/user/{user_id}/memories")
+async def get_user_memories_endpoint(user_id: str, memory_type: str = None, limit: int = 20):
+    """الحصول على ذكريات المستخدم"""
+    memories = memory_system.get_user_memories(user_id, memory_type, limit)
+    return {
+        "user_id": user_id,
+        "memories": memories,
+        "total_count": len(memories)
+    }
+
+@app.post("/memory")
+async def add_memory_endpoint(request: MemoryRequest):
+    """إضافة ذاكرة جديدة"""
+    success = memory_system.add_memory(
+        request.user_id, 
+        request.memory_type, 
+        request.content, 
+        request.importance,
+        request.tags
+    )
+    
+    if success:
+        return {"success": True, "message": "تمت إضافة الذاكرة بنجاح"}
+    else:
+        raise HTTPException(status_code=500, detail="فشل في إضافة الذاكرة")
+
+@app.post("/search")
+async def search_memories_endpoint(request: SearchRequest):
+    """بحث في ذكريات المستخدم"""
+    results = memory_system.search_memories(request.user_id, request.query, request.limit)
+    return {
+        "user_id": request.user_id,
+        "query": request.query,
+        "results": results,
+        "total_found": len(results)
+    }
+
+@app.get("/user/{user_id}/stats")
+async def get_user_stats_endpoint(user_id: str):
+    """إحصائيات مستخدم معين"""
+    stats = memory_system.get_user_stats(user_id)
+    return {"user_id": user_id, "stats": stats}
+
+# واجهات إدارة LLM
+@app.get("/llm/stats")
+async def get_llm_stats():
+    """إحصائيات استخدام LLM"""
+    return llm_provider.get_stats()
+
+@app.get("/llm/providers")
+async def get_llm_providers():
+    """الحصول على المزودين المتاحين"""
+    return {
+        "available_providers": llm_provider.get_available_providers(),
+        "current_provider": llm_provider.provider,
+        "recommendation": "openai"  # يمكن تطوير خوارزمية توصية
+    }
+
+@app.post("/llm/config")
+async def update_llm_config(request: LLMConfigRequest):
+    """تحديث إعدادات LLM"""
+    if request.provider not in llm_provider.get_available_providers():
+        raise HTTPException(status_code=400, detail="المزود غير متاح")
+    
+    llm_provider.provider = request.provider
+    
+    # تحديث الإعدادات الإضافية
+    if request.model:
+        os.environ["LLM_MODEL"] = request.model
+    if request.temperature is not None:
+        os.environ["LLM_TEMPERATURE"] = str(request.temperature)
+    
+    return {
+        "success": True,
+        "message": f"تم التحديث إلى مزود {request.provider}",
+        "new_provider": llm_provider.provider
+    }
+
+@app.delete("/llm/cache")
+async def clear_llm_cache():
+    """مسح ذاكرة LLM المؤقتة"""
+    result = llm_provider.clear_cache()
+    return result
+
+# واجهات الصيانة
+@app.post("/maintenance/cleanup/{user_id}")
+async def cleanup_user_memories(user_id: str, days_old: int = 30):
+    """تنظيف ذكريات مستخدم معين"""
+    success = memory_system.cleanup_old_memories(user_id, days_old)
+    
+    if success:
+        return {"success": True, "message": f"تم تنظيف ذكريات الأقدم من {days_old} يوم"}
+    else:
+        raise HTTPException(status_code=500, detail="فشل في عملية التنظيف")
+
+@app.get("/system/info")
+async def system_info():
+    """معلومات شاملة عن النظام"""
+    memory_stats = {
+        "total_users": "N/A",  # يمكن تطويرها لاحقًا
+        "cache_size": len(llm_provider.request_cache)
+    }
+    
+    llm_stats = llm_provider.get_stats()
+    
+    return {
+        "system": {
+            "name": "SmartFriend AI Pro",
+            "version": "3.0",
+            "status": "operational"
+        },
+        "memory": memory_stats,
+        "llm": llm_stats,
+        "environment": {
+            "llm_provider": llm_provider.provider,
+            "available_providers": llm_provider.get_available_providers()
+        }
+    }
+
+# endpoint للاختبار والتطوير
+@app.post("/test/echo")
+async def test_echo(message: str):
+    """ endpoint للاختبار البسيط"""
+    return {
+        "echo": message,
+        "timestamp": time.time(),
+        "success": True
+    }

@@ -1,0 +1,16 @@
+# دومينات مسموحة (فارغ = اسمح بكل شيء من الـSeeds)
+lilianweng.github.io
+huggingface.co
+haystack.deepset.ai
+qdrant.tech
+engineering.atspotify.com
+ai.googleblog.com
+cohere.com
+huyenchip.com
+ruder.io
+openai.com
+naqrah.sa
+academy.hsoub.com
+ar-age.com
+aiinarabic.com
+arabai.org

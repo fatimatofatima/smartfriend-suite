@@ -1,0 +1,76 @@
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
+import os, httpx, json
+
+app = FastAPI(title="SmartFrind Gateway", version="1.3")
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+
+CORE_URL   = os.getenv("CORE_URL", "http://127.0.0.1:8213")
+LLM_BASE   = os.getenv("LLM_ENDPOINT", "").rstrip("/")
+LLM_MODEL  = os.getenv("LLM_MODEL", "")
+LLM_KEY    = os.getenv("LLM_API_KEY", "")
+PROVIDER   = os.getenv("PROVIDER", "openai").lower()
+
+class AskRequest(BaseModel):
+    question: str
+    provider: str | None = None
+    force_fallback: bool = False
+
+def _core_ok() -> bool:
+    try:
+        with httpx.Client(timeout=5.0) as c:
+            r = c.get(f"{CORE_URL}/health")
+            return r.status_code == 200
+    except Exception:
+        return False
+
+def _call_core(q: str) -> dict:
+    with httpx.Client(timeout=20.0) as c:
+        r = c.post(f"{CORE_URL}/ask", json={"question": q})
+        if r.status_code != 200:
+            raise HTTPException(status_code=502, detail=f"core error {r.status_code}")
+        return r.json()
+
+def _call_llm(q: str, provider_override: str | None = None) -> str:
+    base = LLM_BASE
+    model = LLM_MODEL
+    key = LLM_KEY
+    prov = (provider_override or PROVIDER or "openai").lower()
+    if not base or not model:
+        raise HTTPException(status_code=502, detail="llm endpoint/model not configured")
+    headers = {"Content-Type": "application/json"}
+    if key:
+        headers["Authorization"] = f"Bearer {key}"
+    payload = {"model": model, "messages": [{"role": "user", "content": q}], "max_tokens": 256}
+    url = f"{base}/chat/completions"
+    with httpx.Client(timeout=30.0) as c:
+        r = c.post(url, headers=headers, json=payload)
+    try:
+        data = r.json()
+    except Exception:
+        raise HTTPException(status_code=502, detail=f"llm bad response: {r.status_code}")
+    if "choices" in data and data["choices"]:
+        return data["choices"][0]["message"]["content"]
+    err = data.get("error", {}).get("message") or json.dumps(data)[:500]
+    raise HTTPException(status_code=502, detail=f"llm error ({prov}): {err}")
+
+@app.get("/health")
+def health():
+    core = "ok" if _core_ok() else "down"
+    return {"status": "ok", "service": "gateway", "core": core, "provider": PROVIDER, "version": "1.3"}
+
+@app.post("/ask")
+def ask(req: AskRequest):
+    # جرّب الـCore أولاً
+    if not req.force_fallback and _core_ok():
+        try:
+            core_ans = _call_core(req.question)
+            ans = str(core_ans.get("answer", "")).strip()
+            if ans and ans not in {"تعذّر الاتصال بالنموذج.", "NO_ANSWER"}:
+                return {"answer": ans, "citations": core_ans.get("citations", [])}
+        except Exception:
+            pass
+    # سقوط للـ LLM
+    text = _call_llm(req.question, provider_override=req.provider)
+    return {"answer": text, "citations": []}

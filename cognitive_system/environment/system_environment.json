@@ -1,0 +1,44 @@
+{
+  "scan_time": "2025-11-09T03:43:36.090551",
+  "system_resources": {
+    "memory": {
+      "total": 12537606144,
+      "available": 11205664768,
+      "used_percent": 10.6
+    },
+    "disk": {
+      "total": 416055988224,
+      "free": 236160901120,
+      "used_percent": 43.2
+    },
+    "cpu": {
+      "cores": 6,
+      "usage_percent": 56.2
+    }
+  },
+  "available_skills": [
+    "ai_search",
+    "hybrid_api",
+    "hybrid_api_bridge",
+    "multi_bot_system",
+    "neural_memory",
+    "telegram_bot"
+  ],
+  "data_sources": [
+    "database:/opt/smartfriend-suite/data/smartfriend_unified.db",
+    "database:/opt/smartfriend-suite/data/neural_memory.db",
+    "database:/opt/smartfriend-suite/cognitive_system/memory/smartfriend_memory.db"
+  ],
+  "potential_connections": [
+    "localhost:22",
+    "localhost:8383",
+    "localhost:8000",
+    "localhost:8080"
+  ],
+  "security_status": {
+    "firewall": "active",
+    "updates": 1,
+    "backups": 0,
+    "access_control": "3/3"
+  }
+}

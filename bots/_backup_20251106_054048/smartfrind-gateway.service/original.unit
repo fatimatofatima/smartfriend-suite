@@ -1,0 +1,78 @@
+# /etc/systemd/system/smartfrind-gateway.service
+[Unit]
+Description=SmartFrind Gateway Service
+After=network.target
+
+[Service]
+Type=simple
+User=smartfrind
+Group=smartfrind
+WorkingDirectory=/opt/smartfrind/app
+Environment=PYTHONPATH=/opt/smartfrind/app
+ExecStart=/usr/bin/python3 -m uvicorn smartfrind.compat_proxy:app \
+    --host 127.0.0.1 \
+    --port 8210 \
+    --workers 1
+
+Restart=on-failure
+RestartSec=5s
+
+[Install]
+WantedBy=multi-user.target
+
+# /etc/systemd/system/smartfrind-gateway.service.d/10-env.conf
+[Service]
+EnvironmentFile=-/etc/smartfrind/config.env
+EnvironmentFile=-/etc/smartfrind/llm.env
+ExecStartPre=/bin/sh -c 'fuser -k 8210/tcp || true'
+
+# /etc/systemd/system/smartfrind-gateway.service.d/20-exec.conf
+[Service]
+Environment=PYTHONPATH=/opt/smartfrind/app
+ExecStartPre=/usr/bin/env sh -c '/usr/bin/fuser -k 8210/tcp >/dev/null 2>&1 || true'
+ExecStart=
+ExecStart=/opt/smartfrind/venv/bin/uvicorn smartfrind.gateway:app --host 127.0.0.1 --port 8210 --workers 1 --timeout-keep-alive 75 --log-level info
+
+# /etc/systemd/system/smartfrind-gateway.service.d/20-path.conf
+[Service]
+Environment=PYTHONPATH=/opt/smartfrind/app
+EnvironmentFile=-/etc/smartfrind/config.env
+EnvironmentFile=-/etc/smartfrind/llm.env
+ExecStart=
+ExecStart=/usr/bin/env PYTHONPATH=/opt/smartfrind/app \
+  python3 -m uvicorn smartfrind.gateway:app --host 127.0.0.1 --port 8210 --workers 1 --app-dir /opt/smartfrind/app
+
+# /etc/systemd/system/smartfrind-gateway.service.d/30-quiet-prestart.conf
+[Service]
+ExecStartPre=
+ExecStartPre=/usr/bin/env sh -lc '/usr/bin/fuser -k 8210/tcp >/dev/null 2>&1 || true'
+
+# /etc/systemd/system/smartfrind-gateway.service.d/40-compat-aliases.conf
+[Service]
+ExecStart=
+ExecStart=/opt/smartfrind/venv/bin/python3 -m uvicorn smartfrind.compat_proxy:app \
+  --host 127.0.0.1 --port 8210 --workers 1 --proxy-headers --app-dir /opt/smartfrind/app
+
+# /etc/systemd/system/smartfrind-gateway.service.d/env.conf
+[Service]
+EnvironmentFile=-/etc/smartfrind/keys.env
+EnvironmentFile=-/etc/smartfrind/config.env
+EnvironmentFile=-/etc/smartfrind/llm.env
+
+# /etc/systemd/system/smartfrind-gateway.service.d/hardening.conf
+[Service]
+ReadOnlyPaths=/etc/smartfrind/keys.env
+ReadWritePaths=/etc/smartfrind/config.env /etc/smartfrind/llm.env /var/log/smartfrind /var/lib/smartfrind
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+NoNewPrivileges=true
+CapabilityBoundingSet=
+LockPersonality=true
+RestrictRealtime=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+
+# /etc/systemd/system/smartfrind-gateway.service.d/override.conf
+[Service]
+ExecStart=
+ExecStart=/opt/smartfrind/venv/bin/python -m uvicorn smartfrind.compat_proxy:app --host 127.0.0.1 --port 8210 --workers 1 --proxy-headers

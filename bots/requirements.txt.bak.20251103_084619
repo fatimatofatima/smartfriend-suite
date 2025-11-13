@@ -1,0 +1,12 @@
+fastapi
+uvicorn[standard]
+requests
+python-telegram-bot==13.15
+pydantic<2
+sqlalchemy
+pandas
+sentence-transformers
+faiss-cpu
+qdrant-client
+beautifulsoup4
+psutil

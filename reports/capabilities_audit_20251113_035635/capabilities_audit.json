@@ -1,0 +1,7 @@
+{
+  "audit_info": {
+    "timestamp": "20251113_035635",
+    "base_suite": "/opt/smartfriend-suite"
+  },
+  "capabilities": {
+    "self_awareness": {"smartfriend-suite": {"status": "present", "files": ["cognitive_system/consciousness/self_awareness.py", "cognitive_system/consciousness/__pycache__/self_awareness.cpython-310.pyc", "cognitive_system/personality", "cognitive_system/environment"]},"smartfrind": {"status": "absent"},"smartfrind_unified": {"status": "absent"},"SmartFrind_Miracle": {"status": "absent"},"SmartFriend": {"status": "absent"},"ffactory": {"status": "absent"},"deepseek": {"status": "absent"}},

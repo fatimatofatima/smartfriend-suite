@@ -1,0 +1,40 @@
+# ضع هنا مصادر البداية (واحد لكل سطر)
+https://lilianweng.github.io
+https://huggingface.co/blog
+https://haystack.deepset.ai/blog
+https://qdrant.tech/articles
+https://engineering.atspotify.com
+https://ai.googleblog.com
+https://cohere.com/blog
+https://huyenchip.com
+https://ruder.io
+https://openai.com/research
+https://new-ai-blog.com
+https://new-ai-blog.com
+
+# مصادر إضافية للذكاء الاصطناعي
+https://arxiv.org/list/cs.AI/recent
+https://pytorch.org/blog/
+https://blog.tensorflow.org/
+https://ai.meta.com/blog/
+
+# مصادر البرمجة والتطوير
+https://stackoverflow.blog/
+https://github.blog/
+https://dev.to
+https://medium.com/tag/artificial-intelligence
+
+# مصادر عربية تقنية
+https://naqrah.sa/blog
+https://academy.hsoub.com/programming/
+
+# مصادر عربية تقنية عالية الجودة
+https://naqrah.sa/blog
+https://academy.hsoub.com/programming/
+https://www.ar-age.com/blog/
+https://aiinarabic.com
+https://arabai.org/blog/
+
+# مصادر دولية بمحتوى عربي
+https://arxiv.org/list/cs.CL/recent  # معالجة اللغة
+https://ai.googleblog.com/search/label/Arabic

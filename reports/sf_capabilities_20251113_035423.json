@@ -1,0 +1,33 @@
+{
+  "meta": {
+    "generated_at": "2025-11-13T03:56:38+03:00",
+    "suite_root": "/opt/smartfriend-suite",
+    "legacy_roots": [
+      "/opt/smartfrind"
+      ,"/opt/smartfrind_unified"
+      ,"/opt/SmartFrind_Miracle"
+      ,"/opt/SmartFriend"
+      ,"/opt/ffactory"
+      ,"/opt/deepseek"
+    ]
+  },
+  "self_awareness": {
+    "suite_hits": 5,
+    "legacy_hits": 1
+  },
+  "memory": {
+    "suite_memory_dbs": 38,
+    "legacy_memory_dbs": 17
+  },
+  "quality_filters": {
+    "suite_quality_filters": 3,
+    "legacy_quality_filters": 0
+  },
+  "experience_tracking": {
+    "recent_log_files_last_7_days": 31
+  },
+  "data_warehouse": {
+    "total_dbs_in_suite": 38,
+    "unified_like_dbs": 3
+  }
+}

@@ -1,0 +1,54 @@
+# ملفات البيئة والأسرار
+.env
+.env.*
+!.env.example
+config/secrets/
+keys/
+certificates/
+*.key
+*.pem
+
+# قواعد البيانات
+*.db
+*.sqlite
+*.sql
+*.db-journal
+data/
+backups/
+
+# بيئات Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+.venv/
+bots/venv/
+
+# ملفات كبيرة
+factory/backup/
+_staging/
+outputs/
+downloads/
+models/
+
+# النسخ الاحتياطية
+*.bak
+*.backup
+*_backup/
+backup_*/
+
+# اللوجات
+*.log
+logs/
+
+# مؤقت
+.tmp/
+temp/
+*.tmp
+
+# نظام
+.DS_Store
+Thumbs.db

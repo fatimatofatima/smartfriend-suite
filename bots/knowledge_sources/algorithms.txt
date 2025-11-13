@@ -1,0 +1,28 @@
+# الخوارزميات وهياكل البيانات
+
+## هياكل البيانات:
+- المصفوفات (Arrays)
+- القوائم المرتبطة (Linked Lists)
+- المكدس (Stack)
+- الطابور (Queue)
+- الأشجار (Trees)
+- الرسوم البيانية (Graphs)
+
+## خوارزميات البحث:
+- البحث الخطي (Linear Search)
+- البحث الثنائي (Binary Search)
+
+## خوارزميات الترتيب:
+- Bubble Sort
+- Selection Sort
+- Insertion Sort
+- Merge Sort
+- Quick Sort
+- Heap Sort
+
+## التعقيد الزمني:
+- O(1): ثابت
+- O(log n): لوغاريتمي
+- O(n): خطي
+- O(n²): تربيعي
+- O(2ⁿ): أسي

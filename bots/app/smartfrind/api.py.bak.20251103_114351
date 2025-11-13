@@ -1,0 +1,80 @@
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel
+import os, requests
+from .memory import add_memory, get_user_memories, get_user_context
+
+app = FastAPI(title="SmartFrind API", version="2.0")
+
+class AskRequest(BaseModel):
+    question: str
+    user_id: str = "anonymous"
+
+class MemoryRequest(BaseModel):
+    user_id: str
+    content: str
+    memory_type: str = "note"
+
+def call_llm_api(prompt: str, context: str = "") -> str:
+    api_key = os.getenv("LLM_API_KEY")
+    if not api_key:
+        return f"🧠 سؤالك: {prompt}\n\n📚 السياق:\n{context}" if context else f"🧠 سؤالك: {prompt}"
+    try:
+        base = os.getenv("LLM_BASE_URL", "https://api.openai.com/v1").rstrip("/")
+        model = os.getenv("LLM_MODEL", "gpt-4o-mini")
+        full = f"السياق:\n{context}\n\nالسؤال: {prompt}" if context else prompt
+        r = requests.post(
+            f"{base}/chat/completions",
+            headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+            json={"model": model, "messages":[
+                {"role":"system","content":"أنت مساعد عربي دقيق. استعمل السياق."},
+                {"role":"user","content": full}
+            ], "max_tokens": 500, "temperature": 0.7},
+            timeout=30
+        )
+        r.raise_for_status()
+        return r.json()["choices"][0]["message"]["content"]
+    except Exception as e:
+        return f"❌ تعذر الاتصال: {e}\n\nسؤالك: {prompt}"
+
+@app.get("/health")
+def health():
+    return {"status":"healthy","version":"2.0","features":["memory","llm_fallback","context_aware"]}
+
+@app.post("/ask")
+def ask(req: AskRequest):
+    uid = (req.user_id or "anonymous").strip()
+    q = req.question.strip()
+
+    if q.startswith("/remember ") or q.startswith("احفظ "):
+        content = q.split(" ", 1)[1].strip()
+        return {"success": add_memory(uid, "note", content),
+                "answer": "✅ تم حفظ المعلومة."}
+
+    if q in ["/whoami","/memory","مين انا","من أنا","ذاكرتي"]:
+        mem = get_user_memories(uid, "note", 15)
+        if not mem:
+            return {"success": True, "answer": "📝 لا توجد معلومات. استخدم /remember لحفظ بيانات."}
+        return {"success": True, "answer": "📝 معلوماتك المخزنة:\n" + "\n".join(f"• {m}" for m in mem)}
+
+    if q.startswith("/forget "):
+        return {"success": True, "answer": "⚙️ المسح قيد التطوير."}
+
+    ctx = get_user_context(uid)
+    add_memory(uid, "chat", f"س: {q}")
+    a = call_llm_api(q, ctx)
+    add_memory(uid, "chat", f"ج: {a}")
+    return {"success": True, "answer": a}
+
+@app.get("/user/{user_id}/memories")
+def get_mem(user_id: str, memory_type: str | None = None, limit: int = 20):
+    return {"user_id": user_id, "memories": get_user_memories(user_id, memory_type, limit)}
+
+@app.post("/memory")
+def add_mem(req: MemoryRequest):
+    if add_memory(req.user_id, req.memory_type, req.content):
+        return {"success": True, "message": "تمت الإضافة"}
+    raise HTTPException(status_code=500, detail="فشل في الإضافة")
+
+@app.get("/")
+def root():
+    return {"message":"SmartFrind 2.0","features":["ذاكرة دائمة","سياق ذكي","LLM Fallback"]}

@@ -1,0 +1,136 @@
+import os, sqlite3, re, json
+from datetime import datetime, timezone
+from typing import List, Optional, Dict, Any, Tuple
+from .semantic import embed_text, cosine, dumps, loads
+
+DB_PATH = os.path.join(os.environ.get("SMARTFRIND_DATA","/opt/smartfrind/data"), "smartfrind.db")
+os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
+
+def now() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+def connect() -> sqlite3.Connection:
+    con = sqlite3.connect(DB_PATH, check_same_thread=False)
+    cur = con.cursor()
+    # جداول أساسية
+    cur.execute("""CREATE TABLE IF NOT EXISTS user_long_term_memory(
+        id INTEGER PRIMARY KEY,
+        user_id TEXT, content TEXT, summary TEXT, tags TEXT,
+        importance REAL DEFAULT 0, created_at TEXT DEFAULT CURRENT_TIMESTAMP
+    )""")
+    cur.execute("""CREATE TABLE IF NOT EXISTS recent_interactions(
+        id INTEGER PRIMARY KEY,
+        user_id TEXT, text TEXT, role TEXT, ts TEXT
+    )""")
+    cur.execute("""CREATE TABLE IF NOT EXISTS knowledge_base(
+        id INTEGER PRIMARY KEY,
+        source TEXT, content TEXT, summary TEXT, tags TEXT,
+        importance REAL DEFAULT 0, created_at TEXT DEFAULT CURRENT_TIMESTAMP
+    )""")
+    cur.execute("""CREATE TABLE IF NOT EXISTS semantic_index(
+        id INTEGER PRIMARY KEY,
+        item_type TEXT,     -- 'memory' | 'kb'
+        item_id   INTEGER,
+        vector    TEXT,     -- JSON list[float]
+        created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE(item_type, item_id)
+    )""")
+    con.commit()
+    return con
+
+class MemoryType:
+    EPISODIC = "episodic"
+    SEMANTIC = "semantic"
+    PROCEDURAL = "procedural"
+    CONTEXTUAL = "contextual"
+
+class ConsciousMemory:
+    def __init__(self, user_id: str, content: str, memory_type: str, importance: float = 0.5, tags: str = ""):
+        self.user_id = user_id
+        self.content = content
+        self.memory_type = memory_type
+        self.importance = importance
+        self.tags = tags
+        self.created_at = now()
+
+def extract_entities(text: str) -> List[str]:
+    ents = set()
+    ents.update(re.findall(r'https?://\S+', text))
+    ents.update(re.findall(r'\b\d{1,2}[/-]\d{1,2}[/-]\d{2,4}\b', text))
+    ents.update(re.findall(r'\b[+\d][\d\s\-]{7,}\b', text))
+    ents.update(re.findall(r'@[A-Za-z0-9_]{3,}', text))
+    return list(ents)
+
+# ---------- CRUD ----------
+def remember(con: sqlite3.Connection, mem: ConsciousMemory) -> int:
+    cur = con.cursor()
+    cur.execute("""INSERT INTO user_long_term_memory(user_id,content,summary,tags,importance,created_at)
+                   VALUES(?,?,?,?,?,?)""",
+                (mem.user_id, mem.content, "", mem.tags, mem.importance, mem.created_at))
+    mid = cur.lastrowid
+    con.commit()
+    upsert_semantic(con, "memory", mid, mem.content)
+    return mid
+
+def add_kb(con: sqlite3.Connection, content:str, source:str="", tags:str="", importance:float=0.0) -> int:
+    cur = con.cursor()
+    cur.execute("""INSERT INTO knowledge_base(source,content,summary,tags,importance)
+                   VALUES(?,?,?,?,?)""", (source, content, "", tags, importance))
+    kid = cur.lastrowid
+    con.commit()
+    upsert_semantic(con, "kb", kid, content)
+    return kid
+
+def recall_recent(con: sqlite3.Connection, user_id: str, limit:int=10) -> list[tuple]:
+    cur = con.cursor()
+    cur.execute("""SELECT role,text,ts FROM recent_interactions
+                   WHERE user_id=? ORDER BY id DESC LIMIT ?""", (user_id,limit))
+    return cur.fetchall()
+
+def log_interaction(con: sqlite3.Connection, user_id: str, role: str, text: str):
+    cur = con.cursor()
+    cur.execute("INSERT INTO recent_interactions(user_id,text,role,ts) VALUES(?,?,?,?)",
+                (user_id, text, role, now()))
+    con.commit()
+
+# ---------- Semantic layer ----------
+def upsert_semantic(con: sqlite3.Connection, item_type:str, item_id:int, content:str):
+    vec = dumps(embed_text(content))
+    cur = con.cursor()
+    cur.execute("""INSERT INTO semantic_index(item_type,item_id,vector)
+                   VALUES(?,?,?)
+                   ON CONFLICT(item_type,item_id) DO UPDATE SET vector=excluded.vector""",
+                (item_type, item_id, vec))
+    con.commit()
+
+def _fetch_vectors(con: sqlite3.Connection, scope:str) -> list[tuple]:
+    cur = con.cursor()
+    if scope == "memory":
+        cur.execute("SELECT s.item_type, s.item_id, s.vector, m.content FROM semantic_index s JOIN user_long_term_memory m ON (m.id=s.item_id) WHERE s.item_type='memory'")
+    elif scope == "kb":
+        cur.execute("SELECT s.item_type, s.item_id, s.vector, k.content FROM semantic_index s JOIN knowledge_base k ON (k.id=s.item_id) WHERE s.item_type='kb'")
+    else:
+        cur.execute("""SELECT s.item_type, s.item_id, s.vector,
+                              COALESCE(m.content,k.content) AS content
+                       FROM semantic_index s
+                       LEFT JOIN user_long_term_memory m ON (s.item_type='memory' AND m.id=s.item_id)
+                       LEFT JOIN knowledge_base k ON (s.item_type='kb' AND k.id=s.item_id)""")
+    return cur.fetchall()
+
+def search_semantic(con: sqlite3.Connection, query:str, topk:int=5, scope:str="both") -> list[Dict[str,Any]]:
+    qv = embed_text(query)
+    rows = _fetch_vectors(con, scope)
+    scored = []
+    for t, i, vjson, content in rows:
+        try:
+            sv = loads(vjson)
+        except Exception:
+            continue
+        s = cosine(qv, sv)
+        scored.append((s, t, i, content))
+    scored.sort(key=lambda x: x[0], reverse=True)
+    out = []
+    for s, t, i, content in scored[:topk]:
+        prev = (content or "")[:160].replace("\n"," ")
+        out.append({"score": round(float(s),4), "type": t, "id": i, "preview": prev})
+    return out

@@ -1,0 +1,4 @@
+ID=smartfriend-prod-v1
+OWNER=AngelMalak
+LAUNCH_DATE=$(date +%Y-%m-%d)
+MEMORY_DB=/opt/smartfriend-suite/data/smartfriend_unified.db

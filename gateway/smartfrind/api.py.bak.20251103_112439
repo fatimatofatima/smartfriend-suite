@@ -1,0 +1,128 @@
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel
+import os
+import requests
+from .memory import add_memory, get_user_memories, get_user_context
+
+app = FastAPI(title="SmartFriend AI", version="2.0")
+
+class AskRequest(BaseModel):
+    question: str
+    user_id: str = "anonymous"
+
+class MemoryRequest(BaseModel):
+    user_id: str
+    content: str
+    memory_type: str = "note"
+
+def call_llm_api(prompt: str, context: str = "") -> str:
+    """الاتصال بـ LLM مع fallback آمن"""
+    api_key = os.getenv("LLM_API_KEY")
+    
+    # Fallback إذا لم يكن هناك مفتاح API
+    if not api_key:
+        return f"🧠 سؤالك: {prompt}\n\n📚 السياق:\n{context}" if context else f"🧠 سؤالك: {prompt}"
+    
+    try:
+        base_url = os.getenv("LLM_BASE_URL", "https://api.openai.com/v1").rstrip("/")
+        model = os.getenv("LLM_MODEL", "gpt-4o-mini")
+        
+        full_prompt = f"السياق:\n{context}\n\nالسؤال: {prompt}" if context else prompt
+        
+        response = requests.post(
+            f"{base_url}/chat/completions",
+            headers={
+                "Authorization": f"Bearer {api_key}",
+                "Content-Type": "application/json"
+            },
+            json={
+                "model": model,
+                "messages": [
+                    {
+                        "role": "system",
+                        "content": "أنت مساعد ذكي يتحدث العربية. استخدم المعلومات في السياق للإجابة بدقة ووضوح."
+                    },
+                    {
+                        "role": "user", 
+                        "content": full_prompt
+                    }
+                ],
+                "max_tokens": 500,
+                "temperature": 0.7
+            },
+            timeout=30
+        )
+        
+        response.raise_for_status()
+        return response.json()["choices"][0]["message"]["content"]
+        
+    except Exception as e:
+        return f"❌ تعذر الاتصال بالذكاء الاصطناعي: {str(e)}\n\nسؤالك: {prompt}"
+
+@app.get("/health")
+def health_check():
+    """فحص صحة النظام"""
+    return {
+        "status": "healthy", 
+        "version": "2.0",
+        "features": ["memory", "llm_fallback", "context_aware"]
+    }
+
+@app.post("/ask")
+def ask_question(request: AskRequest):
+    """معالجة الأسئلة مع الذاكرة والسياق"""
+    user_id = request.user_id
+    question = request.question.strip()
+    
+    # الأوامر الخاصة بالذاكرة
+    if question.startswith("/remember ") or question.startswith("احفظ "):
+        content = question.split(" ", 1)[1].strip()
+        if add_memory(user_id, "note", content):
+            return {"success": True, "answer": "✅ تم حفظ المعلومة في ذاكرتي."}
+        else:
+            return {"success": False, "answer": "❌ تعذر حفظ المعلومة."}
+    
+    elif question in ["/whoami", "/memory", "مين انا", "من أنا", "ذاكرتي"]:
+        memories = get_user_memories(user_id, "note", 15)
+        if not memories:
+            return {"success": True, "answer": "📝 لا توجد معلومات مخزنة عنك بعد.\nاستخدم '/remember معلومات عني' لحفظ معلومات."}
+        
+        memory_text = "\n".join([f"• {memory}" for memory in memories])
+        return {"success": True, "answer": f"📝 معلوماتك المخزنة:\n{memory_text}"}
+    
+    elif question.startswith("/forget "):
+        # يمكن تطوير هذه الخاصية لاحقاً
+        return {"success": True, "answer": "⚙️ خاصية المسح قيد التطوير..."}
+    
+    # معالجة الأسئلة العادية
+    context = get_user_context(user_id)
+    
+    # حفظ السؤال في الذاكرة
+    add_memory(user_id, "chat", f"س: {question}")
+    
+    # الحصول على الإجابة
+    answer = call_llm_api(question, context)
+    
+    # حفظ الإجابة في الذاكرة
+    add_memory(user_id, "chat", f"ج: {answer}")
+    
+    return {"success": True, "answer": answer}
+
+@app.get("/user/{user_id}/memories")
+def get_memories(user_id: str, memory_type: str = None, limit: int = 20):
+    """استرجاع ذكريات مستخدم معين"""
+    memories = get_user_memories(user_id, memory_type, limit)
+    return {"user_id": user_id, "memories": memories}
+
+@app.post("/memory")
+def add_memory_endpoint(request: MemoryRequest):
+    """إضافة ذاكرة جديدة"""
+    success = add_memory(request.user_id, request.memory_type, request.content)
+    if success:
+        return {"success": True, "message": "تمت إضافة الذاكرة بنجاح"}
+    else:
+        raise HTTPException(status_code=500, detail="فشل في إضافة الذاكرة")
+
+@app.get("/")
+def root():
+    return {"message": "مرحباً بكم في SmartFriend AI الإصدار 2.0", "features": ["ذاكرة دائمة", "سياق ذكي", "LLM متكامل"]}

@@ -1,0 +1,54 @@
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+import os
+import logging
+
+# إعداد التسجيل
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger("memory_api")
+
+# إنشاء تطبيق FastAPI
+app = FastAPI(
+    title="SmartFriend Memory API",
+    description="واجهة برمجة التطبيقات لإدارة الذاكرة في SmartFriend",
+    version="1.0.0"
+)
+
+# إعداد CORS
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+@app.get("/")
+async def root():
+    return {"message": "SmartFriend Memory API", "status": "active"}
+
+@app.get("/health")
+async def health():
+    return {"status": "healthy", "service": "memory_api"}
+
+@app.get("/memory")
+async def get_memory():
+    """استرجاع الذاكرة"""
+    return {"operation": "get_memory", "status": "success"}
+
+@app.post("/memory")
+async def store_memory():
+    """تخزين ذاكرة جديدة"""
+    return {"operation": "store_memory", "status": "success"}
+
+@app.get("/status")
+async def status():
+    return {
+        "service": "memory_api",
+        "status": "running",
+        "version": "1.0.0"
+    }
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(app, host="0.0.0.0", port=8214)

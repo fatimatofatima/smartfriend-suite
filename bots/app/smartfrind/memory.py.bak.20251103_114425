@@ -1,0 +1,77 @@
+import os, sqlite3, time
+from typing import List, Optional
+
+DB_PATH = os.getenv("MEMORY_DB", "/opt/smartfrind/data/memory.sqlite")
+
+def get_connection():
+    conn = sqlite3.connect(DB_PATH, check_same_thread=False)
+    try:
+        conn.execute("PRAGMA journal_mode=WAL;")
+        conn.execute("PRAGMA synchronous=NORMAL;")
+    except Exception:
+        pass
+    return conn
+
+def init_memory():
+    try:
+        with get_connection() as conn:
+            conn.execute("""
+                CREATE TABLE IF NOT EXISTS user_memories(
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id TEXT NOT NULL,
+                    memory_type TEXT NOT NULL,
+                    content TEXT NOT NULL,
+                    timestamp INTEGER NOT NULL,
+                    importance INTEGER DEFAULT 1
+                )
+            """)
+            conn.execute("CREATE INDEX IF NOT EXISTS idx_um ON user_memories(user_id, memory_type, timestamp)")
+            conn.commit()
+        print("memory: ready")
+    except Exception as e:
+        print(f"memory: init error: {e}")
+
+def add_memory(user_id: str, memory_type: str, content: str, importance: int = 1) -> bool:
+    try:
+        with get_connection() as conn:
+            conn.execute(
+                "INSERT INTO user_memories(user_id, memory_type, content, timestamp, importance) VALUES(?,?,?,?,?)",
+                (user_id, memory_type, content, int(time.time()), importance)
+            )
+            conn.commit()
+        return True
+    except Exception as e:
+        print(f"memory: add error: {e}")
+        return False
+
+def get_user_memories(user_id: str, memory_type: Optional[str] = None, limit: int = 20) -> List[str]:
+    try:
+        with get_connection() as conn:
+            if memory_type:
+                cur = conn.execute(
+                    "SELECT content FROM user_memories WHERE user_id=? AND memory_type=? ORDER BY timestamp DESC LIMIT ?",
+                    (user_id, memory_type, limit)
+                )
+            else:
+                cur = conn.execute(
+                    "SELECT content FROM user_memories WHERE user_id=? ORDER BY timestamp DESC LIMIT ?",
+                    (user_id, limit)
+                )
+            return [r[0] for r in cur.fetchall()]
+    except Exception as e:
+        print(f"memory: query error: {e}")
+        return []
+
+def get_user_context(user_id: str) -> str:
+    notes = get_user_memories(user_id, "note", 10)
+    chats = get_user_memories(user_id, "chat", 5)
+    parts = []
+    if notes:
+        parts.append("📝 ملاحظات المستخدم:")
+        parts.extend(f"- {n}" for n in notes)
+    if chats:
+        parts.append("💬 محادثة سابقة:")
+        parts.extend(chats[-3:])
+    return "\n".join(parts) if parts else "لا توجد معلومات سابقة."
+
+init_memory()

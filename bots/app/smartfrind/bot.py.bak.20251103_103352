@@ -1,0 +1,81 @@
+import os, logging, asyncio, httpx
+from telegram import Update
+from telegram.ext import Application, CommandHandler, MessageHandler, ContextTypes, filters
+from .logging_conf import setup_logging
+from .db import Base, engine, get_session
+from .models import UserLongTermMemory
+
+setup_logging("smartfrind.bot")
+log = logging.getLogger("smartfrind.bot")
+TOKEN = os.getenv("TELEGRAM_BOT_TOKEN")
+
+async def _delete_webhook():
+    url = f"https://api.telegram.org/bot{TOKEN}/deleteWebhook"
+    try:
+        async with httpx.AsyncClient(timeout=10) as c:
+            await c.post(url, json={"drop_pending_updates": True})
+        log.info("Webhook cleared.")
+    except Exception as e:
+        log.warning(f"deleteWebhook failed: {e}")
+
+async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    u = update.effective_user
+    await update.message.reply_text(
+        f"مرحباً {u.first_name or ''} 👋\n"
+        f"• /ping — فحص سريع\n"
+        f"• اكتب: احفظ <معلومة>\n"
+        f"• اكتب: أنا مين؟"
+    )
+
+async def ping(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text("pong ✅")
+
+async def save_note(update: Update, context: ContextTypes.DEFAULT_TYPE, text:str):
+    Base.metadata.create_all(bind=engine)
+    with get_session() as s:
+        m = UserLongTermMemory(user_id=str(update.effective_user.id), content=text, importance=0.3)
+        s.add(m); s.commit()
+        await update.message.reply_text(f"تم الحفظ ✅ (ID={m.id})")
+
+async def whoami(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    with get_session() as s:
+        uid=str(update.effective_user.id)
+        rows = s.query(UserLongTermMemory).filter_by(user_id=uid).order_by(UserLongTermMemory.created_at.desc()).limit(3).all()
+        if not rows:
+            await update.message.reply_text("لسه ما عندي معلومات عنك. قل: احفظ <شيء عنّي>.")
+        else:
+            bullet="\\n".join([f"- {r.content[:120]}" for r in rows])
+            await update.message.reply_text(f"آخر معلومات مخزّنة:\\n{bullet}")
+
+async def on_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    t = (update.message.text or "").strip()
+    if t.startswith("احفظ "):
+        return await save_note(update, context, t[6:].strip())
+    if "أنا مين" in t or "انا مين" in t:
+        return await whoami(update, context)
+    await update.message.reply_text("أفهم: /ping | احفظ <نص> | أنا مين؟")
+
+def build_app():
+    if not TOKEN:
+        raise RuntimeError("TELEGRAM_BOT_TOKEN غير موجود")
+    app = Application.builder().token(TOKEN).build()
+    app.add_handler(CommandHandler("start", start))
+    app.add_handler(CommandHandler("ping", ping))
+    app.add_handler(MessageHandler(filters.TEXT & (~filters.COMMAND), on_text))
+    return app
+
+async def _main():
+    Base.metadata.create_all(bind=engine)
+    await _delete_webhook()
+    app = build_app()
+    await app.initialize()
+    await app.start()
+    log.info("Bot starting polling …")
+    try:
+        await app.run_polling(drop_pending_updates=True)
+    finally:
+        await app.stop()
+        await app.shutdown()
+
+if __name__ == "__main__":
+    asyncio.run(_main())

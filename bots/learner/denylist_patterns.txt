@@ -1,0 +1,11 @@
+# أنماط روابط ممنوعة
+logout
+signin
+signup
+privacy
+terms
+mailto:
+tel:
+javascript:
+spam-site.com
+spam-site.com

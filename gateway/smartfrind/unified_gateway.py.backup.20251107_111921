@@ -1,0 +1,261 @@
+from fastapi import FastAPI, Query, Request
+from fastapi.middleware.cors import CORSMiddleware
+import sqlite3, os, re, random
+
+app = FastAPI(title="SmartFrind API", version="2.3.0")
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
+
+def _db(): return os.getenv("SF_DB", "/var/lib/smartfrind/smartfrind.db")
+def _conn(): return sqlite3.connect(_db(), timeout=10, isolation_level=None)
+
+# مرادفات عربية -> مفاتيح إنجليزية موجودة في القاعدة
+_AR_SYNS = {
+  "الذكاء الاصطناعي":"ai", "ذكاء اصطناعي":"ai",
+  "تعلم الآلة":"machine learning", "تعلم الالة":"machine learning",
+  "تعلم عميق":"deep learning", "الشبكات العصبية":"neural networks",
+  "معالجة اللغة":"nlp", "النماذج اللغوية":"language model",
+  "بايثون":"python", "لينكس":"linux",
+  "ملوبس":"mlops", "املوبس":"mlops", "ديفوبس":"devops", "الأمن":"security", "امن":"security"
+}
+
+# جواب افتراضي إذا كان answer فارغ
+_DEFAULTS = {
+  "ai": "الذكاء الاصطناعي: أنظمة تؤدي مهامًا تتطلب عادةً ذكاءً بشريًا مثل التصنيف والتنبؤ. لبناته: بيانات، خوارزميات، حوسبة.",
+  "machine learning": "تعلم الآلة: نماذج تتعلم أنماطًا من البيانات. أنواعها: إشرافية، غير إشرافية، تعزيزية.",
+  "deep learning": "التعلم العميق: شبكات عميقة تعتمد على الانتشار العكسي. أشهر البنى: CNN, RNN, Transformer.",
+  "python": "Python: لغة عالية المستوى مناسبة للعلم والأنظمة. حِزم شائعة: numpy, pandas, scikit-learn, torch, fastapi.",
+  "linux": "Linux: نظام يونكسي. أوامر أساسية: ls, cd, grep, systemctl, journalctl, ss, chmod, chown.",
+  "mlops": "MLOps: إدارة دورة حياة نماذج ML من البيانات إلى الإنتاج مع مراقبة ونسخ ونشر آلي.",
+  "devops": "DevOps: دمج التطوير والتشغيل عبر CI/CD والبنية ككود ومراقبة.",
+  "security": "أمن المعلومات: مبدأ الأقل صلاحية، تحديثات، جدران نارية، سجلات، نسخ احتياطي مشفر.",
+  "nlp": "NLP: معالجة اللغة الطبيعية. مهام: تصنيف، تلخيص، ترجمة، أسئلة وأجوبة.",
+  "language model": "LMs: نماذج تتوقع الرموز التالية. عائلات: GPT, LLaMA, T5."
+}
+
+def _syn(q:str)->str:
+    s = q
+    for ar,en in _AR_SYNS.items():
+        s = s.replace(ar, en)
+    s = s.lower()
+    # احتفظ بالإنجليزية والأرقام والفراغ فقط
+    toks = re.findall(r'[a-z0-9_]+', s)
+    # أزل الكلمات القصيرة جداً التي لا تفيد FTS
+    toks = [t for t in toks if len(t) >= 2]
+    # dedupe مع الحفاظ على الترتيب
+    seen = set(); out=[]
+    for t in toks:
+        if t not in seen:
+            seen.add(t); out.append(t)
+    return " ".join(out) if out else s
+
+def _best(rows):
+    # rows: [(q,a,c)]
+    # فضّل صفًا له answer غير فارغ، وإلا استخدم DEFAULTS حسب الفئة
+    random.shuffle(rows)
+    for q,a,c in rows:
+        if a and str(a).strip():
+            return {"answer": a, "category": c, "used_default": False}
+    # لا توجد إجابة فعلية
+    q,a,c = rows[0]
+    fallback = _DEFAULTS.get(c) or _DEFAULTS.get(q) or "لا إجابة محفوظة. راجع التصنيف أو حدّد سؤالك."
+    return {"answer": fallback, "category": c, "used_default": True}
+
+@app.get("/ping")
+def ping(): return {"pong": True, "v":"2.3.0"}
+
+@app.get("/health")
+def health():
+    try:
+        c=_conn(); n=c.execute("SELECT COUNT(*) FROM ai_memory").fetchone()[0]; c.close()
+        return {"status":"ok","memory_entries":n,"db":_db()}
+    except Exception as e:
+        return {"status":"degraded","error":str(e),"db":_db()}
+
+@app.get("/search")
+def search(query: str = Query(...), limit:int=10):
+    c=_conn()
+    rows=c.execute("""SELECT question,answer,category FROM ai_memory
+                      WHERE question LIKE ? OR answer LIKE ? OR category LIKE ?
+                      LIMIT ?""",(f'%{query}%',f'%{query}%',f'%{query}%',limit)).fetchall()
+    c.close()
+    return {"query":query,"results":[{"question":q,"answer":a,"category":cat} for q,a,cat in rows],"count":len(rows)}
+
+@app.get("/ask")
+def ask(q: str = Query(...)):
+    c=_conn()
+    rows=c.execute("""SELECT question,answer,category FROM ai_memory
+                      WHERE question LIKE ? OR answer LIKE ? OR category LIKE ?
+                      LIMIT 10""",(f'%{q}%',f'%{q}%',f'%{q}%')).fetchall()
+    c.close()
+    if not rows: return {"answer":"🧠 لم أجد إجابة في الذاكرة.","source":"fallback","confidence":"low"}
+    best=_best(rows)
+    return {"answer":best["answer"],"source":"memory","category":best["category"],"used_default":best["used_default"],"confidence":"medium"}
+
+@app.post("/ask")
+async def ask_post(req: Request):
+    try: payload=await req.json()
+    except: payload={}
+    q=payload.get("q") or payload.get("question") or payload.get("query") or payload.get("text")
+    if not q: return {"status":"error","error":"missing question","hint":'JSON {"question":"..."}'}
+    return ask(q=q)
+
+# ---- V2 FTS ----
+@app.get("/v2/search")
+def v2_search(query: str = Query(...), limit:int=10):
+    qe=_syn(query)
+    try:
+        c=_conn()
+        rows=c.execute("""
+            SELECT m.id, m.question, m.answer, m.category
+            FROM ai_memory_fts
+            JOIN ai_memory m ON m.id = ai_memory_fts.rowid
+            WHERE ai_memory_fts MATCH ?
+            LIMIT ?""",(qe,limit)).fetchall()
+        c.close()
+        return {"query":query,"query_expanded":qe,"results":[{"id":i,"question":q1,"answer":a,"category":cat} for i,q1,a,cat in rows],"count":len(rows)}
+    except Exception as e:
+        return {"query":query,"query_expanded":qe,"error":str(e),"count":0}
+
+@app.get("/v2/ask")
+def v2_ask(q: str = Query(...)):
+    qe=_syn(q)
+    try:
+        c=_conn()
+        rows=c.execute("""
+            SELECT m.question, m.answer, m.category
+            FROM ai_memory_fts
+            JOIN ai_memory m ON m.id = ai_memory_fts.rowid
+            WHERE ai_memory_fts MATCH ?
+            LIMIT 10""",(qe,)).fetchall()
+        c.close()
+        if not rows:
+            # جرّب مطابقة بالتصنيف مباشرة
+            c=_conn()
+            rows=c.execute("SELECT question,answer,category FROM ai_memory WHERE category LIKE ? LIMIT 10",(f'%{qe}%',)).fetchall()
+            c.close()
+        if not rows:
+            return {"answer":"لم أعثر على إجابة مطابقة.","source":"fallback","confidence":"low","query_expanded":qe}
+        best=_best(rows)
+        return {"answer":best["answer"],"source":"memory","category":best["category"],"used_default":best["used_default"],"confidence":"high","results_count":len(rows),"query_expanded":qe}
+    except Exception as e:
+        return {"answer":"تعذّر المعالجة.","source":"error","error":str(e),"confidence":"low"}
+
+# ===== Continuous Learning (lightweight, SQLite WAL) =====
+from fastapi import Body
+import sqlite3, os, re, time
+
+DB_PATH = os.getenv("SF_DB", "/var/lib/smartfrind/smartfrind.db")
+
+def _db():
+    con = sqlite3.connect(DB_PATH, timeout=10, isolation_level=None)
+    con.execute("PRAGMA journal_mode=WAL;")
+    con.execute("PRAGMA synchronous=NORMAL;")
+    con.execute("PRAGMA busy_timeout=10000;")
+    return con
+
+def _norm(q:str)->str:
+    if not q: return q
+    q = q.strip()
+    # توسعة بسيطة للمرادفات العربية→إنجليزية
+    q = re.sub(r"\b(ذكاء\s*اصطناعي|الذكاء\s*الاصطناعي)\b", "ai", q, flags=re.I)
+    q = re.sub(r"\b(تعلم\s*الآلة|تعلم\s*الاله)\b", "machine learning", q, flags=re.I)
+    q = re.sub(r"\b(بايثون)\b", "python", q, flags=re.I)
+    q = re.sub(r"\b(لينكس)\b", "linux", q, flags=re.I)
+    return q
+
+def _ensure_schema():
+    con=_db()
+    con.executescript("""
+    CREATE TABLE IF NOT EXISTS ai_memory(
+      id INTEGER PRIMARY KEY,
+      created_at TEXT DEFAULT (datetime('now')),
+      category TEXT,
+      question TEXT NOT NULL,
+      answer   TEXT DEFAULT '',
+      url TEXT, source TEXT, content_hash TEXT
+    );
+    CREATE VIRTUAL TABLE IF NOT EXISTS ai_memory_fts
+    USING fts5(question,answer,category,content='ai_memory',content_rowid='id',tokenize='unicode61');
+    """)
+    con.close()
+
+@app.post("/v2/learn")
+def v2_learn(payload: dict = Body(...)):
+    _ensure_schema()
+    q = payload.get("q") or payload.get("question") or payload.get("query") or ""
+    a = payload.get("a") or payload.get("answer") or ""
+    cat = payload.get("category") or ""
+    src = payload.get("source") or "api"
+    qn = _norm(q)
+    if not qn or not a:
+        return {"status":"error","error":"missing q or a"}
+    con=_db()
+    cur=con.cursor()
+    cur.execute("""
+      INSERT INTO ai_memory(question,answer,category,source)
+      VALUES(?,?,?,?)
+    """,(qn,a,cat,src))
+    rid=cur.lastrowid
+    # دفع لـ FTS
+    cur.execute("INSERT INTO ai_memory_fts(rowid,question,answer,category) VALUES(?,?,?,?)",
+                (rid, qn, a, cat))
+    cur.close(); con.close()
+    return {"status":"ok","id":rid}
+
+@app.get("/v2/learn")
+def v2_learn_get(q: str, a: str, category: str = ""):
+    return v2_learn({"q":q,"a":a,"category":category,"source":"api-get"})
+
+@app.post("/v2/feedback")
+def v2_feedback(payload: dict = Body(...)):
+    _ensure_schema()
+    mid = payload.get("id")
+    rating = int(payload.get("rating",0))
+    note = payload.get("note","")
+    con=_db(); cur=con.cursor()
+    cur.execute("""
+      CREATE TABLE IF NOT EXISTS ai_feedback(
+        id INTEGER PRIMARY KEY,
+        memory_id INTEGER, rating INTEGER, note TEXT,
+        created_at TEXT DEFAULT (datetime('now'))
+      );
+    """)
+    cur.execute("INSERT INTO ai_feedback(memory_id,rating,note) VALUES(?,?,?)",(mid,rating,note))
+    cur.close(); con.close()
+    return {"status":"ok"}
+
+# يفضّل الإجابات غير الفارغة أولاً ثم يسقط لفئات افتراضية
+def _answer_or_default(qn: str):
+    con=_db(); cur=con.cursor()
+    cur.execute("""
+      SELECT question,answer,IFNULL(category,'') FROM ai_memory
+      WHERE (question LIKE ? OR answer LIKE ? OR category LIKE ?)
+        AND length(trim(answer))>0
+      ORDER BY CASE WHEN question LIKE ? THEN 1 WHEN answer LIKE ? THEN 2 ELSE 3 END
+      LIMIT 1
+    """,(f"%{qn}%", f"%{qn}%", f"%{qn}%", f"%{qn}%", f"%{qn}%"))
+    row = cur.fetchone()
+    cur.close(); con.close()
+    if row: return {"answer":row[1],"source":"memory","category":row[2],"used_default":False}
+    # افتراضيات قصيرة
+    defaults = {
+      "ai": "الذكاء الاصطناعي: أنظمة تؤدي مهامًا تتطلب عادة ذكاءً بشريًا.",
+      "python": "Python لغة عامة. ابدأ بإنشاء venv ثم pip install ثم تشغيل السكربت.",
+      "linux": "Linux: استخدم systemctl وjournalctl وss للفحص.",
+      "mlops": "MLOps: بيانات، تدريب، نشر، مراقبة.",
+      "deep_learning": "Deep Learning: شبكات متعددة الطبقات مثل Transformer."
+    }
+    for k,v in defaults.items():
+        if k in qn.lower(): return {"answer":v,"source":"default","category":k,"used_default":True}
+    return {"answer":"لم أعثر على إجابة مطابقة.","source":"fallback","category":"","used_default":True}
+
+@app.get("/v2/ask")
+def v2_ask(q: str):
+    qn = _norm(q)
+    ans = _answer_or_default(qn)
+    return {**ans, "query_expanded": qn}
+
+@app.post("/v2/ask")
+def v2_ask_post(payload: dict = Body(...)):
+    q = payload.get("q") or payload.get("question") or payload.get("query") or payload.get("text") or ""
+    return v2_ask(q=q)

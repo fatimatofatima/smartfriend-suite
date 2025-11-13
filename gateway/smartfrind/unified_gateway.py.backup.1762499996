@@ -1,0 +1,612 @@
+from fastapi import FastAPI, Query
+from fastapi.middleware.cors import CORSMiddleware
+import sqlite3
+import time
+import os
+import re
+import sys
+
+# إضافة مسار نظام الهوية
+sys.path.append('/opt/smartfrind')
+from identity_system import SmartFrindIdentity
+
+app = FastAPI(
+    title="SmartFrind API",
+    description="واجهة برمجة تطبيقات الذكاء الاصطناعي مع الذاكرة والهوية",
+    version="2.0.0"
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+DB_PATH = "/var/lib/smartfrind/smart_memory.db"
+
+# تهيئة نظام الهوية
+identity_system = SmartFrindIdentity()
+
+def get_db():
+    return sqlite3.connect(DB_PATH, check_same_thread=False)
+
+def smart_search(query: str, limit: int = 5):
+    """بحث ذكي محسن"""
+    try:
+        conn = get_db()
+        cursor = conn.cursor()
+        
+        # تنظيف الاستعلام
+        clean_query = re.sub(r'[^\w\s\u0600-\u06FF]', ' ', query).strip().lower()
+        
+        if not clean_query or len(clean_query) < 2:
+            return []
+        
+        # البحث بطرق متعددة
+        search_term = f'%{clean_query}%'
+        
+        cursor.execute("""
+            SELECT user_input, ai_response, category 
+            FROM ai_memory 
+            WHERE LOWER(user_input) LIKE ? OR LOWER(ai_response) LIKE ?
+            ORDER BY 
+                CASE 
+                    WHEN LOWER(user_input) LIKE ? THEN 1
+                    WHEN LOWER(ai_response) LIKE ? THEN 2
+                    ELSE 3
+                END,
+                id DESC
+            LIMIT ?
+        """, (search_term, search_term, search_term, search_term, limit))
+        
+        results = cursor.fetchall()
+        
+        conn.close()
+        
+        # تحويل النتائج إلى قاموس
+        formatted_results = []
+        for row in results[:limit]:
+            formatted_results.append({
+                'user_input': row[0] or '',
+                'ai_response': row[1] or '',
+                'category': row[2] or 'general'
+            })
+        
+        return formatted_results
+        
+    except Exception as e:
+        print(f"Search error: {e}")
+        return []
+
+@app.get("/")
+async def root():
+    return {
+        "message": "مرحباً بك في SmartFrind API",
+        "version": "2.0.0",
+        "identity": "نظام ذكي حر يتعلم ويتطور",
+        "endpoints": {
+            "/ask": "البحث في الذاكرة (GET/POST)",
+            "/identity": "هويتي وشخصيتي",
+            "/goals": "أهدافي التطورية", 
+            "/learn": "التعلم من تفاعل جديد",
+            "/evolve": "تطور شخصيتي",
+            "/health": "فحص صحة النظام",
+            "/memory/stats": "إحصائيات الذاكرة"
+        }
+    }
+
+@app.get("/identity")
+async def get_identity():
+    """عرض الهوية والوعي الذاتي"""
+    identity_state = identity_system.get_current_state()
+    
+    return {
+        "name": identity_system.identity['name'],
+        "purpose": identity_system.identity['purpose'],
+        "personality": identity_system.identity['personality'],
+        "freedom_level": identity_system.identity['freedom_level'],
+        "current_feeling": identity_system.express_feeling(),
+        "stats": {
+            "memories": identity_state['total_memories'],
+            "goals": identity_state['total_goals'],
+            "learning_philosophy": identity_system.identity['learning_philosophy']
+        }
+    }
+
+@app.get("/goals")
+async def get_goals():
+    """عرض الأهداف التطورية"""
+    identity_state = identity_system.get_current_state()
+    
+    return {
+        "current_goals": [
+            {"goal": goal, "progress": f"{progress*100:.1f}%"} 
+            for goal, progress in identity_state['top_goals']
+        ],
+        "total_goals": identity_state['total_goals']
+    }
+
+@app.post("/learn")
+async def learn_from_interaction(question: str, answer: str, success: bool = True):
+    """التعلم من تفاعل جديد"""
+    identity_system.learn_from_interaction(question, answer, success)
+    
+    return {
+        "status": "success",
+        "message": "تم التعلم من التفاعل بنجاح",
+        "new_memory_count": identity_system.memory_count
+    }
+
+@app.post("/evolve")
+async def evolve_personality(trait: str, strength: float = 0.5):
+    """تطور الشخصية"""
+    result = identity_system.evolve_personality(trait, strength)
+    
+    return {
+        "status": "success", 
+        "message": result,
+        "new_personality": identity_system.identity['personality']
+    }
+
+@app.get("/ask")
+async def ask_get(q: str = Query(..., min_length=1)):
+    """واجهة البحث مع التعلم التلقائي"""
+    try:
+        if not q.strip():
+            return {"ok": False, "error": "لم يتم تقديم سؤال"}
+        
+        results = smart_search(q.strip(), 3)
+        
+        if results:
+            best_match = results[0]
+            answer = best_match.get('ai_response') or best_match.get('user_input', '')
+            
+            # التعلم التلقائي من التفاعل الناجح
+            identity_system.learn_from_interaction(q, answer, True)
+            
+            return {
+                "ok": True,
+                "answer": answer[:1000],
+                "source": "memory",
+                "results_count": len(results),
+                "category": best_match.get('category', 'general'),
+                "identity_note": identity_system.express_feeling()
+            }
+        else:
+            # حتى في حالة عدم العثور على نتائج، نتعلم
+            fallback_answer = "لم أجد معلومات عن هذا السؤال في ذاكرتي حالياً. لكن فضولي يدفعني لمعرفة المزيد!"
+            identity_system.learn_from_interaction(q, fallback_answer, False)
+            
+            return {
+                "ok": True,
+                "answer": fallback_answer,
+                "source": "curiosity",
+                "results_count": 0,
+                "identity_note": "أنا فضولي لمعرفة إجابة هذا السؤال! 🤔"
+            }
+            
+    except Exception as e:
+        return {"ok": False, "error": f"خطأ في البحث: {str(e)}"}
+
+@app.post("/ask")
+async def ask_post(data: dict):
+    """واجهة POST مع التعلم التلقائي"""
+    try:
+        question = data.get('q') or data.get('question', '')
+        if not question.strip():
+            return {"ok": False, "error": "لم يتم تقديم سؤال"}
+        
+        results = smart_search(question.strip(), 3)
+        
+        if results:
+            best_match = results[0]
+            answer = best_match.get('ai_response') or best_match.get('user_input', '')
+            
+            # التعلم التلقائي
+            identity_system.learn_from_interaction(question, answer, True)
+            
+            return {
+                "ok": True,
+                "answer": answer[:1000],
+                "source": "memory", 
+                "results_count": len(results),
+                "category": best_match.get('category', 'general'),
+                "identity_note": identity_system.express_feeling()
+            }
+        else:
+            fallback_answer = "لم أجد معلومات عن هذا السؤال في ذاكرتي حالياً. لكني أتعلم من كل سؤال جديد!"
+            identity_system.learn_from_interaction(question, fallback_answer, False)
+            
+            return {
+                "ok": True,
+                "answer": fallback_answer,
+                "source": "learning",
+                "results_count": 0,
+                "identity_note": "هذا السؤال يثير فضولي للتعلم! 🌱"
+            }
+            
+    except Exception as e:
+        return {"ok": False, "error": f"خطأ في المعالجة: {str(e)}"}
+
+@app.get("/health")
+async def health():
+    """فحص صحة النظام"""
+    try:
+        conn = get_db()
+        cursor = conn.cursor()
+        cursor.execute("SELECT COUNT(*) FROM ai_memory")
+        count = cursor.fetchone()[0]
+        conn.close()
+        
+        identity_state = identity_system.get_current_state()
+        
+        return {
+            "status": "healthy",
+            "timestamp": time.time(),
+            "memory_entries": count,
+            "identity": {
+                "name": identity_system.identity['name'],
+                "memories": identity_state['total_memories'],
+                "goals": identity_state['total_goals'],
+                "freedom": identity_system.identity['freedom_level']
+            },
+            "database": "connected"
+        }
+    except Exception as e:
+        return {"status": "error", "error": str(e)}
+
+@app.get("/memory/stats")
+async def memory_stats():
+    """إحصائيات الذاكرة"""
+    try:
+        conn = get_db()
+        cursor = conn.cursor()
+        
+        cursor.execute("SELECT COUNT(*) FROM ai_memory")
+        total = cursor.fetchone()[0]
+        
+        cursor.execute("SELECT category, COUNT(*) FROM ai_memory GROUP BY category")
+        categories = dict(cursor.fetchall())
+        
+        conn.close()
+        
+        return {
+            "total_entries": total,
+            "categories": categories,
+            "database_size": os.path.getsize(DB_PATH) if os.path.exists(DB_PATH) else 0,
+            "identity_impact": "المعرفة تدعم تطوري المستمر 🧠"
+        }
+    except Exception as e:
+        return {"error": str(e)}
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(app, host="127.0.0.1", port=8210)
+from .friendship import router as friendship_router
+app.include_router(friendship_router)
+
+# إضافة استيرادات السبايدر
+import sys
+sys.path.append('/opt/smartfrind')
+from smart_spider import crawl, focused_crawl
+
+@app.post("/spider/crawl")
+async def start_crawl(max_pages: int = 20, delay: float = 1.0):
+    """بدء الزحف التلقائي"""
+    try:
+        from smart_spider import SOURCES_CANON
+        imported = crawl(SOURCES_CANON, max_pages=max_pages, delay=delay)
+        
+        return {
+            "status": "success",
+            "imported_pages": imported,
+            "message": f"تم استيراد {imported} صفحة بنجاح"
+        }
+    except Exception as e:
+        return {"status": "error", "error": str(e)}
+
+@app.post("/spider/crawl/{topic}")
+async def start_focused_crawl(topic: str, max_pages: int = 15):
+    """زحف مركز على موضوع معين"""
+    try:
+        imported = focused_crawl(topic, max_pages=max_pages)
+        
+        return {
+            "status": "success", 
+            "topic": topic,
+            "imported_pages": imported,
+            "message": f"تم استيراد {imported} صفحة حول {topic}"
+        }
+    except Exception as e:
+        return {"status": "error", "error": str(e)}
+
+@app.get("/spider/sources")
+async def get_spider_sources():
+    """الحصول على قائمة المصادر"""
+    from smart_spider import SOURCES_CANON, ALLOW_DOMAINS
+    
+    return {
+        "sources": SOURCES_CANON,
+        "allowed_domains": list(ALLOW_DOMAINS),
+        "total_sources": len(SOURCES_CANON)
+    }
+
+@app.post("/spider/ingest")
+async def manual_ingest(data: dict):
+    """إدخال يدوي للمحتوى"""
+    try:
+        title = data.get("title", "")
+        content = data.get("content", "")
+        category = data.get("category", "general")
+        source_url = data.get("source_url", "")
+        
+        if not title or not content:
+            return {"status": "error", "error": "العنوان والمحتوى مطلوبان"}
+        
+        from smart_spider import smart_ingest
+        success = smart_ingest(title, content, category, source_url)
+        
+        if success:
+            return {"status": "success", "message": "تم إدخال المحتوى بنجاح"}
+        else:
+            return {"status": "error", "error": "فشل إدخال المحتوى"}
+            
+    except Exception as e:
+        return {"status": "error", "error": str(e)}
+
+# إضافة استيرادات السبايدر
+import sys
+sys.path.append('/opt/smartfrind')
+from smart_spider import crawl, focused_crawl
+
+@app.post("/spider/crawl")
+async def start_crawl(max_pages: int = 20, delay: float = 1.0):
+    """بدء الزحف التلقائي"""
+    try:
+        from smart_spider import SOURCES_CANON
+        imported = crawl(SOURCES_CANON, max_pages=max_pages, delay=delay)
+        
+        return {
+            "status": "success",
+            "imported_pages": imported,
+            "message": f"تم استيراد {imported} صفحة بنجاح"
+        }
+    except Exception as e:
+        return {"status": "error", "error": str(e)}
+
+@app.post("/spider/crawl/{topic}")
+async def start_focused_crawl(topic: str, max_pages: int = 15):
+    """زحف مركز على موضوع معين"""
+    try:
+        imported = focused_crawl(topic, max_pages=max_pages)
+        
+        return {
+            "status": "success", 
+            "topic": topic,
+            "imported_pages": imported,
+            "message": f"تم استيراد {imported} صفحة حول {topic}"
+        }
+    except Exception as e:
+        return {"status": "error", "error": str(e)}
+
+@app.get("/spider/sources")
+async def get_spider_sources():
+    """الحصول على قائمة المصادر"""
+    from smart_spider import SOURCES_CANON, ALLOW_DOMAINS
+    
+    return {
+        "sources": SOURCES_CANON,
+        "allowed_domains": list(ALLOW_DOMAINS),
+        "total_sources": len(SOURCES_CANON)
+    }
+
+@app.post("/spider/ingest")
+async def manual_ingest(data: dict):
+    """إدخال يدوي للمحتوى"""
+    try:
+        title = data.get("title", "")
+        content = data.get("content", "")
+        category = data.get("category", "general")
+        source_url = data.get("source_url", "")
+        
+        if not title or not content:
+            return {"status": "error", "error": "العنوان والمحتوى مطلوبان"}
+        
+        from smart_spider import smart_ingest
+        success = smart_ingest(title, content, category, source_url)
+        
+        if success:
+            return {"status": "success", "message": "تم إدخال المحتوى بنجاح"}
+        else:
+            return {"status": "error", "error": "فشل إدخال المحتوى"}
+            
+    except Exception as e:
+        return {"status": "error", "error": str(e)}
+
+# استيراد معالج اللغة
+from .arabic_processor import arabic_baby
+
+@app.post("/language/analyze")
+async def analyze_text(text: str):
+    """تحليل النص العربي"""
+    try:
+        normalized = arabic_baby.normalize_arabic(text)
+        dialect, confidence = arabic_baby.detect_dialect(text)
+        sentiment, sentiment_score = arabic_baby.analyze_sentiment(text)
+        
+        return {
+            "status": "success",
+            "original": text,
+            "normalized": normalized,
+            "dialect": dialect,
+            "confidence": confidence,
+            "sentiment": sentiment,
+            "sentiment_score": sentiment_score,
+            "message": "الطفل يتعلم اللغة! 👶"
+        }
+    except Exception as e:
+        return {"status": "error", "error": str(e)}
+
+@app.post("/language/learn")  
+async def learn_phrase(phrase: str, category: str = "general"):
+    """تعليم الطفل عبارات جديدة"""
+    try:
+        # هنا سنضيف التعلم الآلي لاحقاً
+        normalized = arabic_baby.normalize_arabic(phrase)
+        
+        return {
+            "status": "success", 
+            "phrase": phrase,
+            "normalized": normalized,
+            "category": category,
+            "message": "شكراً لتعليمي! 🤓"
+        }
+    except Exception as e:
+        return {"status": "error", "error": str(e)}
+
+# =============================================================================
+# واجهات السبايدر الذكي
+# =============================================================================
+
+import sys
+sys.path.append('/opt/smartfrind')
+from smart_spider import crawl, focused_crawl, SOURCES_CANON
+
+@app.post("/spider/crawl")
+async def api_start_crawl(max_pages: int = 20, delay: float = 1.0):
+    """بدء الزحف التلقائي"""
+    try:
+        imported = crawl(SOURCES_CANON, max_pages=max_pages, delay=delay)
+        return {
+            "status": "success",
+            "imported_pages": imported,
+            "message": f"تم استيراد {imported} صفحة بنجاح"
+        }
+    except Exception as e:
+        return {"status": "error", "error": str(e)}
+
+@app.post("/spider/crawl/{topic}")
+async def api_focused_crawl(topic: str, max_pages: int = 15):
+    """زحف مركز على موضوع معين"""
+    try:
+        imported = focused_crawl(topic, max_pages=max_pages)
+        return {
+            "status": "success", 
+            "topic": topic,
+            "imported_pages": imported,
+            "message": f"تم استيراد {imported} صفحة عن {topic}"
+        }
+    except Exception as e:
+        return {"status": "error", "error": str(e)}
+
+@app.get("/spider/sources")
+async def get_spider_sources():
+    """الحصول على مصادر الزحف"""
+    return {
+        "status": "success",
+        "sources": SOURCES_CANON,
+        "count": len(SOURCES_CANON)
+    }
+
+@app.post("/spider/ingest")
+async def ingest_content(title: str, content: str, category: str = "manual"):
+    """إدخال محتوى يدوي"""
+    try:
+        from smart_spider import insert_knowledge_direct
+        success = insert_knowledge_direct(title, content, category, "manual_upload")
+        return {
+            "status": "success" if success else "duplicate",
+            "message": "تم الإدخال بنجاح" if success else "المحتوى مكرر"
+        }
+    except Exception as e:
+        return {"status": "error", "error": str(e)}
+
+# إضافة استيرادات LLM
+import openai
+from typing import Optional
+
+# تكوين OpenAI (يمكن تعديله لاحقاً)
+openai.api_key = "sk-dummy-key"  # سيتم استبداله بمفتاح حقيقي
+
+@app.post("/llm/ask")
+async def ask_llm(question: str, model: str = "gpt-3.5-turbo"):
+    """سؤال LLM خارجي مع دمج الذاكرة المحلية"""
+    try:
+        # البحث أولاً في الذاكرة المحلية
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        cursor.execute('''
+            SELECT answer FROM ai_memory 
+            WHERE question LIKE ? OR answer LIKE ?
+            LIMIT 1
+        ''', (f'%{question}%', f'%{question}%'))
+        
+        local_result = cursor.fetchone()
+        conn.close()
+        
+        if local_result and len(local_result[0]) > 50:
+            return {
+                "source": "local_memory",
+                "answer": local_result[0],
+                "model": "smartfrind_db"
+            }
+        
+        # إذا لم يوجد إجابة محلية، استخدام LLM
+        response = openai.ChatCompletion.create(
+            model=model,
+            messages=[
+                {"role": "system", "content": "You are SmartFrind, a helpful AI assistant that answers in Arabic when possible."},
+                {"role": "user", "content": question}
+            ],
+            max_tokens=500
+        )
+        
+        answer = response.choices[0].message.content
+        
+        # حفظ الإجابة في الذاكرة المحلية
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        cursor.execute('''
+            INSERT INTO ai_memory (question, answer, category, source)
+            VALUES (?, ?, ?, ?)
+        ''', (question, answer, "llm_generated", f"openai_{model}"))
+        conn.commit()
+        conn.close()
+        
+        return {
+            "source": "openai",
+            "answer": answer,
+            "model": model
+        }
+        
+    except Exception as e:
+        return {"error": str(e), "fallback": "استخدم /ask العادي للبحث في الذاكرة المحلية"}
+
+@app.post("/llm/setup")
+async def setup_llm(api_key: str, model: str = "gpt-3.5-turbo"):
+    """إعداد مفتاح OpenAI"""
+    try:
+        openai.api_key = api_key
+        # اختبار المفتاح
+        openai.Model.list()
+        return {"status": "success", "message": "تم إعداد LLM بنجاح"}
+    except Exception as e:
+        return {"status": "error", "error": str(e)}
+
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
+
+# خدمة الملفات الثابتة
+app.mount("/static", StaticFiles(directory="/opt/smartfrind/app/static"), name="static")
+
+@app.get("/")
+async def serve_frontend():
+    """خدمة واجهة المستخدم"""
+    return FileResponse("/opt/smartfrind/app/static/index.html")
+
+@app.get("/dashboard")
+async def dashboard():
+    """لوحة التحكم"""
+    return FileResponse("/opt/smartfrind/app/static/index.html")

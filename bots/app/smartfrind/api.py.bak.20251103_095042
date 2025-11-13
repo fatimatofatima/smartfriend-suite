@@ -1,0 +1,19 @@
+from fastapi import FastAPI
+from pydantic import BaseModel
+
+app = FastAPI()
+
+class AskIn(BaseModel):
+    question: str
+
+@app.get("/health")
+def health():
+    return {"ok": True, "service": "smartfrind"}
+
+@app.post("/ask")
+def ask(payload: AskIn):
+    return {"ok": True, "answer": f"سؤالك: {payload.question}"}
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(app, host="0.0.0.0", port=8000)

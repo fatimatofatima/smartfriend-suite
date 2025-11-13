@@ -1,0 +1,70 @@
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
+from typing import Optional
+import os, httpx
+
+app = FastAPI(title="SmartFrind Gateway", version="1.2")
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+
+CORE_URL = os.getenv("CORE_URL", "http://127.0.0.1:8213")
+DEFAULT_PROVIDER = os.getenv("PROVIDER", "openai").lower()
+
+def pick_provider(override: Optional[str] = None):
+    prov = (override or DEFAULT_PROVIDER or "openai").lower()
+    if prov == "xai":
+        key  = os.getenv("XAI_API_KEY")
+        base = os.getenv("XAI_BASE_URL", "https://api.x.ai/v1")
+        model= os.getenv("XAI_MODEL", "grok-beta")
+    else:
+        key  = os.getenv("OPENAI_API_KEY") or os.getenv("LLM_API_KEY")
+        base = os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1")
+        model= os.getenv("OPENAI_MODEL", "gpt-4.1-mini")
+    if not key:
+        raise HTTPException(status_code=500, detail=f"{prov} key not configured")
+    headers = {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
+    proj = os.getenv("OPENAI_PROJECT"); 
+    if proj and prov == "openai": headers["OpenAI-Project"] = proj
+    return prov, base, model, headers
+
+class AskRequest(BaseModel):
+    question: str
+    force_fallback: bool = False
+    provider: Optional[str] = None
+
+@app.get("/health")
+async def health():
+    return {"status":"ok","service":"gateway","core":"ok","provider":DEFAULT_PROVIDER,"version":app.version}
+
+@app.post("/ask")
+async def ask(req: AskRequest):
+    # 1) Core أولاً إلا إذا طلب fallback صريح
+    if not req.force_fallback:
+        try:
+            async with httpx.AsyncClient(timeout=20) as cl:
+                r = await cl.post(f"{CORE_URL}/ask", json={"question": req.question})
+            if r.status_code == 200:
+                jr = r.json()
+                # لو الكور رجّع نص فشل معروف، نترك الـfallback يحاول
+                bad = str(jr.get("answer","")).strip() in {"تعذّر الاتصال بالنموذج.","تعذر الاتصال بالنموذج.","NO_ANSWER",""}
+                if isinstance(jr, dict) and jr.get("answer") and not bad:
+                    return jr
+        except Exception:
+            pass
+
+    # 2) Fallback → مزوّد متوافق OpenAI (OpenAI أو xAI)
+    prov, base, model, headers = pick_provider(req.provider)
+    payload = {"model": model, "messages":[{"role":"user","content": req.question}], "max_tokens": 200}
+    try:
+        async with httpx.AsyncClient(timeout=30) as cl:
+            rr = await cl.post(f"{base}/chat/completions", headers=headers, json=payload)
+        data = rr.json()
+        if rr.status_code == 200 and "choices" in data and data["choices"]:
+            return {"answer": data["choices"][0]["message"]["content"], "citations": [], "route": f"fallback-{prov}"}
+        # رجّع خطأ المزود الحقيقي للمستخدم
+        emsg = (data.get("error", {}) or {}).get("message") or f"HTTP {rr.status_code}"
+        raise HTTPException(status_code=502, detail=f"{prov} error: {emsg}")
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=502, detail=f"LLM fallback failed: {e}")

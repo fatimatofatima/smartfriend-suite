@@ -1,0 +1,5 @@
+https://docs.python.org/3/tutorial/controlflow.html
+https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Functions/Arrow_functions
+https://go.dev/doc/effective_go
+https://doc.rust-lang.org/book/ch04-00-understanding-ownership.html
+https://learn.microsoft.com/en-us/dotnet/csharp/asynchronous-programming/async-scenarios

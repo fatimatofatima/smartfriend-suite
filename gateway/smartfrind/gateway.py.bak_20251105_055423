@@ -1,0 +1,124 @@
+# SF-GATEWAY v2.0 (Ollama compat/native + OpenAI/xAI)
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
+from typing import Optional
+import os, httpx
+
+app = FastAPI(title="SmartFrind Gateway", version="2.0")
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+
+CORE_URL = os.getenv("CORE_URL", "http://127.0.0.1:8213")
+DEFAULT_PROVIDER = (os.getenv("PROVIDER", "openai") or "openai").lower()
+BAD_ANS = {"", "تعذّر الاتصال بالنموذج.", "لا تتوفر معلومة موثوقة."}
+
+def pick_provider(override: Optional[str] = None):
+    prov = (override or DEFAULT_PROVIDER or "openai").lower()
+    if prov == "ollama":
+        base = os.getenv("LLM_ENDPOINT", "http://127.0.0.1:11434/v1")
+        model = os.getenv("LLM_MODEL", "llama3.1:latest")
+        api_type = (os.getenv("LLM_API_TYPE", "openai") or "openai").lower()  # openai|native
+        headers = {"Content-Type": "application/json"}
+        endpoint = f"{base}/chat/completions" if api_type == "openai" else f"{base}/generate"
+        return prov, endpoint, model, headers, api_type
+    elif prov == "xai":
+        key  = os.getenv("XAI_API_KEY")
+        if not key: raise HTTPException(status_code=500, detail="xai API key missing")
+        base = os.getenv("XAI_BASE_URL", "https://api.x.ai/v1")
+        model = os.getenv("XAI_MODEL", "grok-beta")
+        endpoint = f"{base}/chat/completions"
+        headers = {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
+        return prov, endpoint, model, headers, "openai"
+    else:
+        key  = os.getenv("OPENAI_API_KEY")
+        if not key: raise HTTPException(status_code=500, detail="openai API key missing")
+        base = os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1")
+        model = os.getenv("OPENAI_MODEL", "gpt-4.1-mini")
+        endpoint = f"{base}/chat/completions"
+        headers = {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
+        if os.getenv("OPENAI_PROJECT"):
+            headers["OpenAI-Project"] = os.getenv("OPENAI_PROJECT")
+        return prov, endpoint, model, headers, "openai"
+
+class AskRequest(BaseModel):
+    question: str
+    force_fallback: bool = False
+    provider: Optional[str] = None
+
+@app.get("/health")
+async def health():
+    core_status, meta = "error", {}
+    try:
+        async with httpx.AsyncClient(timeout=5) as c:
+            r = await c.get(f"{CORE_URL}/health")
+            core_status = "ok" if r.status_code == 200 else "error"
+            if r.status_code == 200:
+                meta = r.json()
+    except:
+        pass
+    return {"status":"ok","service":"gateway","core":core_status,"provider":DEFAULT_PROVIDER,"version":app.version,"core_meta":meta}
+
+@app.post("/ask")
+async def ask(req: AskRequest):
+    # 1) جرّب Core أولًا
+    if not req.force_fallback:
+        try:
+            async with httpx.AsyncClient(timeout=30) as c:
+                r = await c.post(f"{CORE_URL}/ask", json={"question": req.question})
+            if r.status_code == 200:
+                js = r.json()
+                ans = (js.get("answer") or "").strip()
+                if ans and ans not in BAD_ANS:
+                    return js
+        except Exception as e:
+            print(f"[gateway] core error: {e}")
+
+    # 2) مزوّد خارجي / Ollama
+    prov, endpoint, model, headers, api_type = pick_provider(req.provider)
+
+    if prov == "ollama" and api_type == "native":
+        payload = {"model": model, "prompt": req.question, "stream": False}
+    else:
+        payload = {"model": model, "messages": [{"role":"user","content": req.question}], "max_tokens": 500}
+
+    try:
+        async with httpx.AsyncClient(timeout=60) as c:
+            r = await c.post(endpoint, headers=headers, json=payload)
+    except Exception as e:
+        raise HTTPException(status_code=502, detail=f"{prov} connect error: {str(e)}")
+
+    if r.status_code != 200:
+        # لو كان compat فشل بـ404 جرّب native تلقائيًا
+        if prov == "ollama" and api_type == "openai" and r.status_code == 404:
+            try:
+                base = os.getenv("LLM_ENDPOINT", "http://127.0.0.1:11434/v1")
+                native_base = base.replace("/v1","/api")
+                endpoint2 = f"{native_base}/generate"
+                payload2 = {"model": model, "prompt": req.question, "stream": False}
+                async with httpx.AsyncClient(timeout=60) as c:
+                    r2 = await c.post(endpoint2, headers={"Content-Type":"application/json"}, json=payload2)
+                if r2.status_code == 200:
+                    js2 = r2.json()
+                    content2 = (js2.get("response") or "").strip()
+                    if content2 and content2 not in BAD_ANS:
+                        return {"answer": content2, "citations": [], "route": "fallback-ollama(native-swap)"}
+            except Exception as e2:
+                raise HTTPException(status_code=502, detail=f"ollama compat 404 and native failed: {str(e2)}")
+        # غير ذلك: ابلغ الخطأ
+        try:
+            err = r.json(); msg = (err.get("error") or {}).get("message") or err.get("message")
+        except Exception:
+            msg = f"HTTP {r.status_code}: {r.text[:200]}"
+        raise HTTPException(status_code=502, detail=f"{prov} error: {msg}")
+
+    js = r.json()
+    if prov == "ollama" and api_type == "native":
+        content = (js.get("response") or "").strip()
+    else:
+        try:
+            content = (js["choices"][0]["message"]["content"] or "").strip()
+        except Exception:
+            content = ""
+    if not content or content in BAD_ANS:
+        raise HTTPException(status_code=502, detail=f"{prov} returned empty content")
+    return {"answer": content, "citations": [], "route": f"fallback-{prov}"}

@@ -1,0 +1,74 @@
+import os, sqlite3, re
+from datetime import datetime, timezone
+from typing import List, Optional, Tuple, Dict, Any
+
+DB_PATH = os.path.join(os.environ.get("SMARTFRIND_DATA","/opt/smartfrind/data"), "smartfrind.db")
+os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
+
+def now() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+def connect() -> sqlite3.Connection:
+    con = sqlite3.connect(DB_PATH, check_same_thread=False)
+    cur = con.cursor()
+    # جداول أساسية
+    cur.execute("""CREATE TABLE IF NOT EXISTS user_long_term_memory(
+        id INTEGER PRIMARY KEY,
+        user_id TEXT, content TEXT, summary TEXT, tags TEXT,
+        importance REAL DEFAULT 0, created_at TEXT DEFAULT CURRENT_TIMESTAMP
+    )""")
+    cur.execute("""CREATE TABLE IF NOT EXISTS recent_interactions(
+        id INTEGER PRIMARY KEY,
+        user_id TEXT, text TEXT, role TEXT, ts TEXT
+    )""")
+    cur.execute("""CREATE TABLE IF NOT EXISTS knowledge_base(
+        id INTEGER PRIMARY KEY,
+        source TEXT, content TEXT, summary TEXT, tags TEXT,
+        importance REAL DEFAULT 0, created_at TEXT DEFAULT CURRENT_TIMESTAMP
+    )""")
+    con.commit()
+    return con
+
+class MemoryType:
+    EPISODIC = "episodic"     # أحداث جلسية قصيرة
+    SEMANTIC = "semantic"     # حقائق عامة
+    PROCEDURAL = "procedural" # خطوات/إجراءات
+    CONTEXTUAL = "contextual" # سياق/إعدادات
+
+class ConsciousMemory:
+    def __init__(self, user_id: str, content: str, memory_type: str, importance: float = 0.5, tags: str = ""):
+        self.user_id = user_id
+        self.content = content
+        self.memory_type = memory_type
+        self.importance = importance
+        self.tags = tags
+        self.created_at = now()
+
+def extract_entities(text: str) -> List[str]:
+    ents = set()
+    ents.update(re.findall(r'https?://\S+', text))
+    ents.update(re.findall(r'\b\d{1,2}[/-]\d{1,2}[/-]\d{2,4}\b', text))  # تواريخ
+    ents.update(re.findall(r'\b[+\d][\d\s\-]{7,}\b', text))              # أرقام هاتف تقريبية
+    ents.update(re.findall(r'@[A-Za-z0-9_]{3,}', text))                  # هاندلز
+    return list(ents)
+
+# طبقة عمليات بسيطة
+def remember(con: sqlite3.Connection, mem: ConsciousMemory) -> int:
+    cur = con.cursor()
+    cur.execute("""INSERT INTO user_long_term_memory(user_id,content,summary,tags,importance,created_at)
+                   VALUES(?,?,?,?,?,?)""",
+                (mem.user_id, mem.content, "", mem.tags, mem.importance, mem.created_at))
+    con.commit()
+    return cur.lastrowid
+
+def recall_recent(con: sqlite3.Connection, user_id: str, limit:int=10) -> list[tuple]:
+    cur = con.cursor()
+    cur.execute("""SELECT role,text,ts FROM recent_interactions
+                   WHERE user_id=? ORDER BY id DESC LIMIT ?""", (user_id,limit))
+    return cur.fetchall()
+
+def log_interaction(con: sqlite3.Connection, user_id: str, role: str, text: str):
+    cur = con.cursor()
+    cur.execute("INSERT INTO recent_interactions(user_id,text,role,ts) VALUES(?,?,?,?)",
+                (user_id, text, role, now()))
+    con.commit()

@@ -1,0 +1,216 @@
+=== SmartFriend Suite - Capabilities Audit Report ===
+التاريخ: Thu Nov 13 04:00:13 +03 2025
+المسار: /opt/smartfriend-suite/reports/capabilities_audit_20251113_040013
+
+🧠 1. الوعي بالذات والبيئة (Self/Environment Awareness)
+===================================================
+🔍 فحص: smartfriend-suite
+   ✅ موجود: 4 ملف
+      📄 cognitive_system/consciousness/self_awareness.py
+      📄 cognitive_system/consciousness/__pycache__/self_awareness.cpython-310.pyc
+      📄 cognitive_system/personality
+      📄 cognitive_system/environment
+
+🔍 فحص: smartfrind
+   ❌ غير موجود
+
+🔍 فحص: smartfrind_unified
+   ❌ غير موجود
+
+🔍 فحص: SmartFrind_Miracle
+   ❌ غير موجود
+
+🔍 فحص: SmartFriend
+   ❌ غير موجود
+
+🔍 فحص: ffactory
+   ❌ غير موجود
+
+🔍 فحص: deepseek
+   ❌ غير موجود
+
+💾 2. الذاكرة الدائمة (Persistent Memory)
+========================================
+🔍 فحص: smartfriend-suite
+   ✅ موجود: 42 ملف (4 memory, 38 DB)
+      🧠 packages/memory/memory_manager.py
+      🧠 packages/memory/__pycache__/memory_manager.cpython-310.pyc
+      🧠 _staging/أرشيف 4/memory_manager.py
+      🧠 outputs/collected/أرشيف 4/memory_manager.py
+      🗃️  bots/smartfrind.db
+      🗃️  bots/backups/upgrade_20251107_104243/identity.db
+      🗃️  bots/backups/upgrade_20251107_104243/ingest_state.db
+      🗃️  bots/backups/upgrade_20251107_104243/memory.db
+      🗃️  bots/backups/upgrade_20251107_104243/smartfrind.db
+      🗃️  bots/backups/upgrade_20251107_104243/smart_memory.db
+      🗃️  bots/backups/backup_20251107_051105.db
+      🗃️  bots/backups/upgrade_20251107_104335/identity.db
+      🗃️  bots/backups/upgrade_20251107_104335/ingest_state.db
+      🗃️  bots/backups/upgrade_20251107_104335/memory.db
+      🗃️  bots/backups/upgrade_20251107_104335/smartfrind.db
+      🗃️  bots/backups/upgrade_20251107_104335/smart_memory.db
+      🗃️  bots/backups/20251107_103128/identity.db
+      🗃️  bots/backups/20251107_103128/smart_memory.db
+      🗃️  bots/backups/backup_before_cleanup.db
+      🗃️  bots/data/memory.db
+      🗃️  bots/data/app.db
+      🗃️  bots/data/smartfrind.db
+      🗃️  smartfriend_unified.db
+      🗃️  cognitive_system/memory/smartfriend_memory.db
+      🗃️  _staging/أرشيف 4/data_home.db
+      🗃️  _staging/أرشيف 4/smartfrind.db
+      🗃️  _staging/أرشيف 4/smartfriend_factory.db
+      🗃️  _staging/أرشيف 4/Copy of smart_friend_v2.db
+      🗃️  _staging/أرشيف 4/smart_friend_v2.db
+      🗃️  outputs/collected/أرشيف 4/data_home.db
+      🗃️  outputs/collected/أرشيف 4/smartfrind.db
+      🗃️  outputs/collected/أرشيف 4/smartfriend_factory.db
+      🗃️  outputs/collected/أرشيف 4/Copy of smart_friend_v2.db
+      🗃️  outputs/collected/أرشيف 4/smart_friend_v2.db
+      🗃️  backups/20251110_172833/data/smartfriend_unified.db
+      🗃️  backups/20251110_172833/data/neural_memory.db
+      🗃️  backups/backup_fixed_20251109_012047.db
+      🗃️  backups/backup_20251109_003142.db
+      🗃️  backups/backup_20251109_011547.db
+      🗃️  data/memory.db
+      🗃️  data/smartfriend_unified.db
+      🗃️  data/neural_memory.db
+
+🔍 فحص: smartfrind
+   ✅ موجود: 16 ملف (0 memory, 16 DB)
+      🗃️  smartfrind.db
+      🗃️  backups/upgrade_20251107_104243/identity.db
+      🗃️  backups/upgrade_20251107_104243/ingest_state.db
+      🗃️  backups/upgrade_20251107_104243/memory.db
+      🗃️  backups/upgrade_20251107_104243/smart_memory.db
+      🗃️  backups/backup_20251107_051105.db
+      🗃️  backups/upgrade_20251107_104335/identity.db
+      🗃️  backups/upgrade_20251107_104335/ingest_state.db
+      🗃️  backups/upgrade_20251107_104335/memory.db
+      🗃️  backups/upgrade_20251107_104335/smart_memory.db
+      🗃️  backups/20251107_103128/identity.db
+      🗃️  backups/20251107_103128/smart_memory.db
+      🗃️  backups/backup_before_cleanup.db
+      🗃️  data/memory.db
+      🗃️  data/app.db
+      🗃️  data/smartfrind.db
+
+🔍 فحص: smartfrind_unified
+   ❌ غير موجود
+
+🔍 فحص: SmartFrind_Miracle
+   ❌ غير موجود
+
+🔍 فحص: SmartFriend
+   ❌ غير موجود
+
+🔍 فحص: ffactory
+   ✅ موجود: 20 ملف (0 memory, 20 DB)
+      🗃️  data/neo4j/databases/system/neostore.labeltokenstore.db
+      🗃️  data/neo4j/databases/system/neostore.relationshipgroupstore.degrees.db
+      🗃️  data/neo4j/databases/system/neostore.schemastore.db
+      🗃️  data/neo4j/databases/system/neostore.relationshipstore.db
+      🗃️  data/neo4j/databases/system/neostore.relationshipgroupstore.db
+      🗃️  data/neo4j/databases/system/neostore.nodestore.db
+      🗃️  data/neo4j/databases/system/neostore.propertystore.db
+      🗃️  data/neo4j/databases/system/neostore.counts.db
+      🗃️  data/neo4j/databases/system/neostore.relationshiptypestore.db
+      🗃️  data/neo4j/databases/system/neostore.indexstats.db
+      🗃️  data/neo4j/databases/neo4j/neostore.labeltokenstore.db
+      🗃️  data/neo4j/databases/neo4j/neostore.relationshipgroupstore.degrees.db
+      🗃️  data/neo4j/databases/neo4j/neostore.schemastore.db
+      🗃️  data/neo4j/databases/neo4j/neostore.relationshipstore.db
+      🗃️  data/neo4j/databases/neo4j/neostore.relationshipgroupstore.db
+      🗃️  data/neo4j/databases/neo4j/neostore.nodestore.db
+      🗃️  data/neo4j/databases/neo4j/neostore.propertystore.db
+      🗃️  data/neo4j/databases/neo4j/neostore.counts.db
+      🗃️  data/neo4j/databases/neo4j/neostore.relationshiptypestore.db
+      🗃️  data/neo4j/databases/neo4j/neostore.indexstats.db
+
+🔍 فحص: deepseek
+   ✅ موجود: 1 ملف (0 memory, 1 DB)
+      🗃️  smartfriend_os.db
+
+🎯 3. الكيف قبل الكم (Quality over Quantity)
+==========================================
+🔍 فحص: smartfriend-suite
+   ✅ موجود: 4 ملف
+      📊 cognitive_system/brain/__pycache__/quality_filter.cpython-310.pyc
+      📊 cognitive_system/brain/quality_filter.py
+      📊 cognitive_system/brain/learn_promote.py
+      📊 cognitive_system/brain/__pycache__/learn_promote.cpython-310.pyc
+
+🔍 فحص: smartfrind
+   ❌ غير موجود
+
+🔍 فحص: smartfrind_unified
+   ❌ غير موجود
+
+🔍 فحص: SmartFrind_Miracle
+   ❌ غير موجود
+
+🔍 فحص: SmartFriend
+   ❌ غير موجود
+
+🔍 فحص: ffactory
+   ❌ غير موجود
+
+🔍 فحص: deepseek
+   ❌ غير موجود
+
+📚 4. التعلم من الخبرة (Experience Learning)
+===========================================
+🔍 فحص: smartfriend-suite
+   ✅ موجود: 13 ملف
+      📈 bots/venv/lib/python3.10/site-packages/scikit_learn-1.7.2.dist-info (learning_system)
+      📈 bots/venv/lib/python3.10/site-packages/scikit_learn.libs (learning_system)
+      📈 bots/venv/lib/python3.10/site-packages/sklearn (learning_system)
+      📈 bots/learner (learning_system)
+      📈 _staging/أرشيف 5/learner (learning_system)
+      📈 factory/apps/quality-learning (learning_system)
+      📈 outputs/collected/أرشيف 5/learner (learning_system)
+      📈 apps/learning (learning_system)
+      📈 backups/20251110_172833/apps/learning (learning_system)
+      📈 backups/20251110_171724/apps/learning (learning_system)
+      📈 cognitive_system/brain/__pycache__/self_monitor.cpython-310.pyc
+      📈 cognitive_system/brain/self_monitor.py
+      📈 factory/scripts/self_aware_monitor.sh
+
+🔍 فحص: smartfrind
+   ✅ موجود: 4 ملف
+      📈 venv/lib/python3.10/site-packages/scikit_learn-1.7.2.dist-info (learning_system)
+      📈 venv/lib/python3.10/site-packages/scikit_learn.libs (learning_system)
+      📈 venv/lib/python3.10/site-packages/sklearn (learning_system)
+      📈 learner (learning_system)
+
+🔍 فحص: smartfrind_unified
+   ❌ غير موجود
+
+🔍 فحص: SmartFrind_Miracle
+   ❌ غير موجود
+
+🔍 فحص: SmartFriend
+   ❌ غير موجود
+
+🔍 فحص: ffactory
+   ✅ موجود: 2 ملف
+      📈 apps/quality-learning (learning_system)
+      📈 scripts/self_aware_monitor.sh
+
+🔍 فحص: deepseek
+   ✅ موجود: 3 ملف
+      📈 venv/lib/python3.10/site-packages/scikit_learn-1.7.2.dist-info (learning_system)
+      📈 venv/lib/python3.10/site-packages/scikit_learn.libs (learning_system)
+      📈 venv/lib/python3.10/site-packages/sklearn (learning_system)
+
+
+=== ملخص النتائج ===
+✅ التقرير النصي: /opt/smartfriend-suite/reports/capabilities_audit_20251113_040013/capabilities_audit.txt
+
+🎯 الاكتشافات الرئيسية:
+• نظام الوعي بالذات موجود فقط في السوت الأساسي
+• الذاكرة الدائمة موجودة في السوت
+• نظام الجودة متقدم في السوت
+• التعلم من الخبرة موجود في السوت
+
+تم الانتهاء من الفحص بنجاح! 🎉

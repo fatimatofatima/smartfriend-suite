@@ -1,0 +1,35 @@
+# Python المتقدم
+
+## Decorators:
+@decorator
+def function():
+    pass
+
+## Generators:
+def my_generator():
+    yield 1
+    yield 2
+
+## Context Managers:
+with open('file.txt', 'r') as f:
+    content = f.read()
+
+## Async/Await:
+import asyncio
+async def main():
+    await asyncio.sleep(1)
+
+## Metaclasses:
+class Meta(type):
+    pass
+
+## Type Hints:
+def greet(name: str) -> str:
+    return f"Hello {name}"
+
+## Popular Libraries:
+- NumPy: الحسابات العلمية
+- Pandas: تحليل البيانات
+- Matplotlib: الرسم البياني
+- Requests: طلبات HTTP
+- Django: تطوير الويب
